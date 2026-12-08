@@ -1,0 +1,43 @@
+/datasets
+/myvenv
+
+# env
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# Node / Next.js
+node_modules/
+.next/
+
+# Model artifacts (large binaries)
+ml-service/models/*.joblib
+ml-service/models/*.onnx
+ml/models/
+
+# Next.js extras
+out/
+build/
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+
+# Python extras
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+venv/
+
+# Logs and OS / editor files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
