@@ -16,7 +16,38 @@ Start with your first real slice of functionality.
 
 ## Your features
 
-Replace these examples with your own features:
+- [ ] 1. Project setup: remove the ml-service and Postgres from the scaffold, add folders for raw data, features, models and forecasts, and a pinned pipeline requirements file.
+- [ ] 3. District boundaries: load the 30 districts and check they join cleanly to every other dataset.
+- [ ] 4. Rainfall: download CHIRPS v3 and average it to districts, weighted by cropland.
+- [ ] 5. Temperature, humidity, soil moisture and vegetation: download ERA5-Land, derive humidity and vapour pressure deficit, and add vegetation (NDVI) per district for display.
+- [ ] 6. Climate indices: add the El Niño (Niño 3.4 / ONI) and Indian Ocean Dipole (DMI) series.
+- [ ] 7. Drought labels: compute SPI (and SPEI for comparison) per district for Season A and Season B.
+- [ ] 8. Label checks: compare labels with reported drought events and district yield shortfalls from the survey.
+- [ ] 9. Features: build leak-free inputs dated before each season's issue date.
+- [ ] 10. Baselines: historical rate, persistence and logistic regression.
+- [ ] 11. Testing framework: year-blocked splits with Brier skill score, reliability diagrams and precision-recall.
+- [ ] 12. Random Forest: first model, tuned only inside the training years.
+- [ ] 13. XGBoost: second model, compared against the Random Forest and the baselines.
+- [ ] 14. Calibration and tiers: calibrate probabilities and assign risk tiers using provisional thresholds kept in a settings file.
+- [ ] 15. Rainfall validation: compare CHIRPS v3 with Meteo Rwanda stations once the data arrives.
+- [ ] 16. Vulnerability layer: combine risk atlas susceptibility, irrigation and main crops, shown separately from the forecast.
+- [ ] 17. Prediction pipeline: a scheduled job that writes predictions to a file and archives each forecast as issued.
+- [ ] 26. Forecast API: FastAPI backend serves the archived forecast files, district data and evaluation results to the frontend.
+- [ ] 18. Dashboard map: 30 districts coloured by risk tier, with season and issue-date selectors, with all text in translation files (English first).
+- [ ] 19. District pages: probability and range, recent conditions, vulnerability and suggested action.
+- [ ] 20. Track-record page: hits, misses and false alarms against the baselines.
+- [ ] 21. District briefs and Kinyarwanda: one-page downloads in English and Kinyarwanda, plus the Kinyarwanda translation of all screens, checked by a native speaker.
+- [ ] 22. Extra inputs: test seasonal forecasts, vegetation and satellite soil moisture as model inputs, kept only if skill improves.
+- [ ] 23. In-season updates: 10-day dry-spell and onset monitoring that can alert even when the seasonal outlook looks wet.
 
-- [ ] 1. **Feature one** - description
-- [ ] 2. **Feature two** - description
+## Pre-build tasks (not features)
+
+- Data request (formerly #2): send the Meteo Rwanda station and gridded data request, and register for survey microdata access.
+
+## Milestones (not features)
+
+- Agree final alert thresholds with users (follows #14).
+- Private trial (formerly #24): issue a Season B 2027 forecast and score it afterwards.
+- Supervised launch (formerly #25): first forecast shared with planners at the end of August 2027.
+
+IDs 2, 24 and 25 are retired; do not reuse them.
