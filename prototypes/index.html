@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dropre - District drought risk, Season B 2027</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-sans); font-size: var(--text-base); line-height: 1.5; }
+  a { color: var(--accent); }
+  header { background: var(--surface); border-bottom: 1px solid var(--border); }
+  .bar { max-width: var(--content-max); margin: 0 auto; padding: var(--space-3) var(--space-5); display: flex; align-items: center; gap: var(--space-5); }
+  .brand { font-weight: 700; font-size: var(--text-lg); color: var(--text); text-decoration: none; }
+  .brand span { color: var(--accent); }
+  nav { display: flex; gap: var(--space-4); font-size: var(--text-sm); }
+  nav a { color: var(--muted); text-decoration: none; padding: var(--space-1) 0; }
+  nav a[aria-current] { color: var(--text); border-bottom: 2px solid var(--accent); }
+  .lang { margin-left: auto; font-size: var(--text-sm); color: var(--muted); }
+  .lang b { color: var(--text); }
+
+  main { max-width: var(--content-max); margin: 0 auto; padding: var(--space-5); }
+  .title-row { display: flex; align-items: flex-end; gap: var(--space-5); flex-wrap: wrap; margin-bottom: var(--space-4); }
+  h1 { font-size: var(--text-xl); margin: 0; font-weight: 650; }
+  .sub { color: var(--muted); margin: var(--space-1) 0 0; font-size: var(--text-sm); }
+  .controls { margin-left: auto; display: flex; gap: var(--space-3); }
+  label { display: grid; gap: var(--space-1); font-size: var(--text-xs); color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  select { font: inherit; font-size: var(--text-sm); color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-2) var(--space-3); min-width: 170px; }
+  select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .notice { background: var(--notice-bg); border: 1px solid var(--notice-border); border-radius: var(--radius); padding: var(--space-2) var(--space-4); font-size: var(--text-sm); margin-bottom: var(--space-4); }
+
+  .layout { display: grid; grid-template-columns: 1fr 300px; gap: var(--space-5); align-items: start; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: var(--space-4); }
+  .card h2 { font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 0 0 var(--space-3); font-weight: 600; }
+
+  /* stylised district map: tiles placed roughly by geography */
+  .map { display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(6, 78px); gap: var(--space-1); }
+  .d { border-radius: var(--radius-sm); padding: var(--space-1) var(--space-2); text-decoration: none; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid var(--tier-edge); }
+  .d:hover, .d:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .d .n { font-size: var(--text-sm); font-weight: 600; line-height: 1.2; }
+  .d .t { font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.04em; display: flex; justify-content: space-between; }
+  .normal  { background: var(--tier-normal);  color: var(--tier-normal-ink); }
+  .watch   { background: var(--tier-watch);   color: var(--tier-watch-ink); }
+  .alert   { background: var(--tier-alert);   color: var(--tier-alert-ink); }
+  .warning { background: var(--tier-warning); color: var(--tier-warning-ink); }
+  .noskill { background: var(--tier-noskill); color: var(--tier-noskill-ink); background-image: repeating-linear-gradient(135deg, transparent 0 6px, var(--tier-hatch) 6px 8px); }
+  .map-note { font-size: var(--text-xs); color: var(--faint); margin: var(--space-3) 0 0; }
+
+  .legend { display: grid; gap: var(--space-2); font-size: var(--text-sm); }
+  .legend div { display: flex; align-items: center; gap: var(--space-2); }
+  .sw { width: 28px; height: 18px; border-radius: var(--radius-sm); border: 1px solid var(--tier-edge); flex: none; }
+  .legend small { color: var(--muted); margin-left: auto; }
+
+  table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+  td { padding: var(--space-2) 0; border-top: 1px solid var(--border); }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .pill { font-size: var(--text-xs); padding: 1px var(--space-2); border-radius: 99px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .side { display: grid; gap: var(--space-4); }
+
+  footer { max-width: var(--content-max); margin: var(--space-5) auto 0; padding: var(--space-4) var(--space-5) var(--space-6); border-top: 1px solid var(--border); font-size: var(--text-xs); color: var(--muted); display: flex; gap: var(--space-5); flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <a class="brand" href="index.html">Dro<span>pre</span></a>
+    <nav>
+      <a href="index.html" aria-current="page">Risk map</a>
+      <a href="#">Track record</a>
+      <a href="#">About the model</a>
+    </nav>
+    <div class="lang"><b>English</b> · Kinyarwanda</div>
+  </div>
+</header>
+
+<main>
+  <div class="title-row">
+    <div>
+      <h1>Drought risk by district - Season B 2027</h1>
+      <p class="sub">Chance of a rainfall drought (SPI &le; -1) over March-May 2027, issued before the rains.</p>
+    </div>
+    <div class="controls">
+      <label>Season
+        <select><option>Season B 2027 (Mar-May)</option><option>Season A 2026/27 (Sep-Dec)</option></select>
+      </label>
+      <label>Issue date
+        <select><option>28 Feb 2027 (seasonal)</option><option>10 Mar 2027 (in-season)</option><option>20 Mar 2027 (in-season)</option></select>
+      </label>
+    </div>
+  </div>
+
+  <div class="notice"><strong>Decision support, not an official warning.</strong> Escalations are approved by a Meteo Rwanda meteorologist before being shared.</div>
+
+  <div class="layout">
+    <section class="card" aria-label="District risk map">
+      <h2>30 districts</h2>
+      <div class="map">
+        <!-- row 1 -->
+        <a class="d normal"  href="district.html" style="grid-area:1/1"><span class="n">Rubavu</span><span class="t">Normal <span>12%</span></span></a>
+        <a class="d normal"  href="district.html" style="grid-area:1/2"><span class="n">Musanze</span><span class="t">Normal <span>9%</span></span></a>
+        <a class="d normal"  href="district.html" style="grid-area:1/3"><span class="n">Burera</span><span class="t">Normal <span>11%</span></span></a>
+        <a class="d normal"  href="district.html" style="grid-area:1/4"><span class="n">Gicumbi</span><span class="t">Normal <span>14%</span></span></a>
+        <a class="d alert"   href="district.html" style="grid-area:1/5"><span class="n">Nyagatare</span><span class="t">Alert <span>44%</span></span></a>
+        <!-- row 2 -->
+        <a class="d normal"  href="district.html" style="grid-area:2/1"><span class="n">Nyabihu</span><span class="t">Normal <span>10%</span></span></a>
+        <a class="d normal"  href="district.html" style="grid-area:2/2"><span class="n">Gakenke</span><span class="t">Normal <span>13%</span></span></a>
+        <a class="d normal"  href="district.html" style="grid-area:2/3"><span class="n">Rulindo</span><span class="t">Normal <span>15%</span></span></a>
+        <a class="d watch"   href="district.html" style="grid-area:2/4"><span class="n">Gasabo</span><span class="t">Watch <span>27%</span></span></a>
+        <a class="d alert"   href="district.html" style="grid-area:2/5"><span class="n">Gatsibo</span><span class="t">Alert <span>41%</span></span></a>
+        <!-- row 3 -->
+        <a class="d normal"  href="district.html" style="grid-area:3/1"><span class="n">Rutsiro</span><span class="t">Normal <span>10%</span></span></a>
+        <a class="d noskill" href="district.html" style="grid-area:3/2"><span class="n">Ngororero</span><span class="t">No skill <span>hist. 16%</span></span></a>
+        <a class="d watch"   href="district.html" style="grid-area:3/3"><span class="n">Nyarugenge</span><span class="t">Watch <span>25%</span></span></a>
+        <a class="d watch"   href="district.html" style="grid-area:3/4"><span class="n">Kicukiro</span><span class="t">Watch <span>29%</span></span></a>
+        <a class="d watch"   href="district.html" style="grid-area:3/5"><span class="n">Rwamagana</span><span class="t">Watch <span>33%</span></span></a>
+        <a class="d alert"   href="district.html" style="grid-area:3/6"><span class="n">Kayonza</span><span class="t">Alert <span>46%</span></span></a>
+        <!-- row 4 -->
+        <a class="d normal"  href="district.html" style="grid-area:4/1"><span class="n">Karongi</span><span class="t">Normal <span>12%</span></span></a>
+        <a class="d normal"  href="district.html" style="grid-area:4/2"><span class="n">Muhanga</span><span class="t">Normal <span>17%</span></span></a>
+        <a class="d watch"   href="district.html" style="grid-area:4/3"><span class="n">Kamonyi</span><span class="t">Watch <span>26%</span></span></a>
+        <a class="d warning" href="district.html" style="grid-area:4/4"><span class="n">Bugesera</span><span class="t">Warning <span>58%</span></span></a>
+        <a class="d alert"   href="district.html" style="grid-area:4/5"><span class="n">Ngoma</span><span class="t">Alert <span>43%</span></span></a>
+        <a class="d warning" href="district.html" style="grid-area:4/6"><span class="n">Kirehe</span><span class="t">Warning <span>61%</span></span></a>
+        <!-- row 5 -->
+        <a class="d normal"  href="district.html" style="grid-area:5/1"><span class="n">Nyamasheke</span><span class="t">Normal <span>8%</span></span></a>
+        <a class="d normal"  href="district.html" style="grid-area:5/2"><span class="n">Nyamagabe</span><span class="t">Normal <span>11%</span></span></a>
+        <a class="d normal"  href="district.html" style="grid-area:5/3"><span class="n">Ruhango</span><span class="t">Normal <span>18%</span></span></a>
+        <a class="d watch"   href="district.html" style="grid-area:5/4"><span class="n">Nyanza</span><span class="t">Watch <span>28%</span></span></a>
+        <!-- row 6 -->
+        <a class="d normal"  href="district.html" style="grid-area:6/1"><span class="n">Rusizi</span><span class="t">Normal <span>9%</span></span></a>
+        <a class="d normal"  href="district.html" style="grid-area:6/2"><span class="n">Nyaruguru</span><span class="t">Normal <span>10%</span></span></a>
+        <a class="d normal"  href="district.html" style="grid-area:6/3"><span class="n">Huye</span><span class="t">Normal <span>16%</span></span></a>
+        <a class="d watch"   href="district.html" style="grid-area:6/4"><span class="n">Gisagara</span><span class="t">Watch <span>30%</span></span></a>
+      </div>
+      <p class="map-note">Stylised layout, roughly by geography. Real district boundaries arrive with feature #3. Tier is set by probability relative to each district's historical rate.</p>
+    </section>
+
+    <aside class="side">
+      <section class="card">
+        <h2>Risk tiers</h2>
+        <div class="legend">
+          <div><span class="sw normal"></span>Normal <small>&lt; 1.5&times; usual</small></div>
+          <div><span class="sw watch"></span>Watch <small>1.5-2&times;</small></div>
+          <div><span class="sw alert"></span>Alert <small>2-3&times;</small></div>
+          <div><span class="sw warning"></span>Warning <small>&ge; 3&times;</small></div>
+          <div><span class="sw noskill"></span>No skill <small>historical rate shown</small></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Highest risk</h2>
+        <table>
+          <tr><td><a href="district.html">Kirehe</a></td><td><span class="pill warning">Warning</span></td><td class="num">61%</td></tr>
+          <tr><td><a href="district.html">Bugesera</a></td><td><span class="pill warning">Warning</span></td><td class="num">58%</td></tr>
+          <tr><td><a href="district.html">Kayonza</a></td><td><span class="pill alert">Alert</span></td><td class="num">46%</td></tr>
+          <tr><td><a href="district.html">Nyagatare</a></td><td><span class="pill alert">Alert</span></td><td class="num">44%</td></tr>
+          <tr><td><a href="district.html">Ngoma</a></td><td><span class="pill alert">Alert</span></td><td class="num">43%</td></tr>
+          <tr><td><a href="district.html">Gatsibo</a></td><td><span class="pill alert">Alert</span></td><td class="num">41%</td></tr>
+        </table>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<footer>
+  <span>Data to 20 Feb 2027 (CHIRPS v3, ERA5-Land)</span>
+  <span>Model rf-2027.02 (Random Forest, calibrated)</span>
+  <span>Issued 28 Feb 2027</span>
+  <span>Decision support, not an official warning.</span>
+</footer>
+</body>
+</html>

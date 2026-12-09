@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kayonza district brief - Season B 2027</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--surface-sunk); color: var(--text); font-family: var(--font-sans); font-size: var(--text-sm); line-height: 1.45; }
+  .tools { max-width: 210mm; margin: var(--space-4) auto; display: flex; gap: var(--space-2); align-items: center; }
+  .tools button { font: inherit; border: 1px solid var(--accent); background: var(--surface); color: var(--accent); border-radius: var(--radius); padding: var(--space-1) var(--space-3); cursor: pointer; }
+  .tools button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .tools .print { margin-left: auto; background: var(--accent); color: var(--accent-ink); }
+
+  .page { width: 210mm; min-height: 297mm; margin: 0 auto var(--space-6); background: var(--surface); padding: 16mm 16mm 12mm; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: var(--space-4); }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid var(--text); padding-bottom: var(--space-3); }
+  .top h1 { font-size: var(--text-xl); margin: 0; }
+  .top p { margin: 0; color: var(--muted); }
+  .brand { font-weight: 700; color: var(--accent); text-align: right; }
+  .brand small { display: block; color: var(--muted); font-weight: 400; }
+
+  .disclaimer { border: 1px solid var(--notice-border); background: var(--notice-bg); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); }
+
+  .headline { display: grid; grid-template-columns: auto 1fr; gap: var(--space-5); align-items: center; }
+  .prob { text-align: center; padding: var(--space-3) var(--space-5); border-radius: var(--radius); background: var(--tier-alert); color: var(--tier-alert-ink); }
+  .prob b { display: block; font-size: var(--text-hero); line-height: 1; }
+  .prob span { text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+  .headline p { margin: 0 0 var(--space-2); font-size: var(--text-base); }
+
+  h2 { font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 0 0 var(--space-2); border-bottom: 1px solid var(--border); padding-bottom: var(--space-1); }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-5); }
+  ul { margin: 0; padding-left: var(--space-5); }
+  li { margin-bottom: var(--space-1); }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: var(--space-1) 0; border-bottom: 1px solid var(--border); }
+  td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .foot { margin-top: auto; border-top: 1px solid var(--border); padding-top: var(--space-2); font-size: var(--text-xs); color: var(--muted); display: flex; justify-content: space-between; gap: var(--space-4); }
+  .placeholder { font-size: var(--text-xs); color: var(--faint); font-style: italic; }
+
+  html[lang="rw"] .en, html[lang="en"] .rw { display: none; }
+
+  @page { size: A4; margin: 0; }
+  @media print {
+    body { background: var(--surface); }
+    .tools { display: none; }
+    .page { margin: 0; box-shadow: none; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<div class="tools">
+  <button id="b-en" aria-pressed="true" onclick="setLang('en')">English</button>
+  <button id="b-rw" aria-pressed="false" onclick="setLang('rw')">Kinyarwanda</button>
+  <button class="print" onclick="window.print()">Print / save PDF</button>
+</div>
+
+<article class="page">
+  <div class="top">
+    <div>
+      <h1>Kayonza</h1>
+      <p class="en">District drought brief · Season B 2027 (March-May)</p>
+      <p class="rw">Incamake y'amapfa mu karere · Igihembwe B 2027 (Werurwe-Gicurasi)</p>
+    </div>
+    <div class="brand">Dropre<small class="en">Issued 28 Feb 2027</small><small class="rw">Byatanzwe 28 Gashyantare 2027</small></div>
+  </div>
+
+  <div class="disclaimer">
+    <strong class="en">Decision support, not an official warning.</strong>
+    <strong class="rw">Ni inyunganizi mu gufata ibyemezo, si umuburo wemewe.</strong>
+  </div>
+
+  <div class="headline">
+    <div class="prob"><b>46%</b><span class="en">Alert</span><span class="rw">Alert</span></div>
+    <div>
+      <p class="en"><strong>Kayonza has a 46% chance of a rainfall drought this season</strong>, about 2.6 times its usual 18%. Likely range 34-58%.</p>
+      <p class="rw"><strong>Kayonza ifite amahirwe 46% yo guhura n'amapfa muri iki gihembwe</strong>, hafi inshuro 2.6 z'ibisanzwe (18%).</p>
+      <p class="en" style="color: var(--muted)">Season A rainfall was below normal and soil moisture is at 72% of usual going into the season.</p>
+      <p class="rw" style="color: var(--muted)">Imvura y'igihembwe A yari nke ugereranyije n'ibisanzwe; ubuhehere bw'ubutaka buri kuri 72%.</p>
+    </div>
+  </div>
+
+  <div class="cols">
+    <section>
+      <h2><span class="en">Suggested action</span><span class="rw">Ibyo gukora</span></h2>
+      <ul class="en">
+        <li>Prioritise drought-tolerant bean and sorghum seed.</li>
+        <li>Advise early planting with the first reliable rains.</li>
+        <li>Check small-scale irrigation and water harvesting sites.</li>
+        <li>Flag to MINEMA for relief-stock planning.</li>
+      </ul>
+      <ul class="rw">
+        <li>Gushyira imbere imbuto z'ibishyimbo n'amasaka byihanganira amapfa.</li>
+        <li>Gutera kare imvura ya mbere yizewe imaze kugwa.</li>
+        <li>Kugenzura uburyo bwo kuhira no gufata amazi y'imvura.</li>
+        <li>Kumenyesha MINEMA kugira ngo itegure ububiko bw'ubutabazi.</li>
+      </ul>
+    </section>
+    <section>
+      <h2><span class="en">Key facts</span><span class="rw">Amakuru y'ingenzi</span></h2>
+      <table>
+        <tr><td><span class="en">Season A rainfall (SPI)</span><span class="rw">Imvura y'igihembwe A (SPI)</span></td><td>-0.9</td></tr>
+        <tr><td><span class="en">Soil moisture vs usual</span><span class="rw">Ubuhehere bw'ubutaka</span></td><td>72%</td></tr>
+        <tr><td><span class="en">Vegetation vs usual</span><span class="rw">Ibimera</span></td><td>88%</td></tr>
+        <tr><td><span class="en">Drought susceptibility</span><span class="rw">Ibyago by'amapfa</span></td><td><span class="en">High</span><span class="rw">Biri hejuru</span></td></tr>
+        <tr><td><span class="en">Irrigated cropland</span><span class="rw">Ubutaka bwuhirwa</span></td><td>4%</td></tr>
+        <tr><td><span class="en">Past drought seasons</span><span class="rw">Amapfa yabaye</span></td><td>2016 B, 2021 A, 2025 A</td></tr>
+      </table>
+    </section>
+  </div>
+
+  <section>
+    <h2><span class="en">How to read this</span><span class="rw">Uko bisomwa</span></h2>
+    <p class="en">Drought means seasonal rainfall in the lowest sixth of years (SPI -1 or lower). Tiers compare this season's chance with the district's usual chance: Normal, Watch (1.5&times;), Alert (2&times;), Warning (3&times;). In past testing, Alert-level forecasts in Eastern districts were followed by drought in 5 of 9 cases.</p>
+    <p class="rw">Amapfa bisobanura imvura y'igihembwe iri mu myaka mike cyane (SPI -1 cyangwa munsi). Ibyiciro bigereranya amahirwe y'iki gihembwe n'ibisanzwe mu karere.</p>
+  </section>
+
+  <p class="placeholder rw">Kinyarwanda text is a placeholder awaiting native-speaker review.</p>
+
+  <div class="foot">
+    <span>Data to 20 Feb 2027 · CHIRPS v3, ERA5-Land, MODIS NDVI</span>
+    <span>Model rf-2027.02</span>
+    <span class="en">Approved for sharing by: ____________</span>
+    <span class="rw">Byemejwe na: ____________</span>
+  </div>
+</article>
+
+<script>
+  function setLang(l) {
+    document.documentElement.lang = l;
+    document.getElementById('b-en').setAttribute('aria-pressed', l === 'en');
+    document.getElementById('b-rw').setAttribute('aria-pressed', l === 'rw');
+  }
+</script>
+</body>
+</html>

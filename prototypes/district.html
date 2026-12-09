@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kayonza - Dropre</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-sans); font-size: var(--text-base); line-height: 1.5; }
+  a { color: var(--accent); }
+  header { background: var(--surface); border-bottom: 1px solid var(--border); }
+  .bar { max-width: var(--content-max); margin: 0 auto; padding: var(--space-3) var(--space-5); display: flex; align-items: center; gap: var(--space-5); }
+  .brand { font-weight: 700; font-size: var(--text-lg); color: var(--text); text-decoration: none; }
+  .brand span { color: var(--accent); }
+  nav { display: flex; gap: var(--space-4); font-size: var(--text-sm); }
+  nav a { color: var(--muted); text-decoration: none; }
+  .lang { margin-left: auto; font-size: var(--text-sm); color: var(--muted); }
+  .lang b { color: var(--text); }
+
+  main { max-width: var(--content-max); margin: 0 auto; padding: var(--space-5); }
+  .crumb { font-size: var(--text-sm); color: var(--muted); margin-bottom: var(--space-2); }
+  .head { display: flex; align-items: flex-end; gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-4); }
+  h1 { font-size: var(--text-xl); margin: 0; font-weight: 650; }
+  .sub { color: var(--muted); font-size: var(--text-sm); margin: 0; }
+  .actions { margin-left: auto; display: flex; gap: var(--space-2); }
+  .btn { font: inherit; font-size: var(--text-sm); border-radius: var(--radius); padding: var(--space-2) var(--space-4); border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); text-decoration: none; cursor: pointer; }
+  .btn.ghost { background: var(--surface); color: var(--accent); }
+
+  .grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: var(--space-4); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: var(--space-4) var(--space-5); }
+  .card h2 { font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 0 0 var(--space-3); font-weight: 600; }
+
+  /* forecast card */
+  .tier { display: inline-block; font-size: var(--text-sm); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; padding: var(--space-1) var(--space-3); border-radius: var(--radius-sm); }
+  .alert { background: var(--tier-alert); color: var(--tier-alert-ink); }
+  .noskill { background: var(--tier-noskill); color: var(--tier-noskill-ink); }
+  .big { font-size: var(--text-hero); font-weight: 700; line-height: 1; margin: var(--space-3) 0 var(--space-1); font-variant-numeric: tabular-nums; }
+  .range { color: var(--muted); font-size: var(--text-sm); }
+  .scale { position: relative; height: 14px; background: var(--surface-sunk); border-radius: 99px; margin: var(--space-5) 0 var(--space-2); }
+  .scale .band { position: absolute; top: 0; bottom: 0; left: 34%; width: 24%; background: var(--tier-alert); opacity: 0.45; border-radius: 99px; }
+  .scale .pt { position: absolute; top: -4px; left: calc(46% - 2px); width: 4px; height: 22px; background: var(--text); border-radius: 2px; }
+  .scale .hist { position: absolute; top: -4px; left: calc(18% - 1px); width: 2px; height: 22px; background: var(--muted); }
+  .scale-labels { display: flex; justify-content: space-between; font-size: var(--text-xs); color: var(--faint); }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); margin-top: var(--space-4); }
+  .fact { background: var(--surface-sunk); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); }
+  .fact b { display: block; font-size: var(--text-lg); font-variant-numeric: tabular-nums; }
+  .fact span { font-size: var(--text-xs); color: var(--muted); }
+
+  .action { border-left: 4px solid var(--tier-alert); background: var(--notice-bg); padding: var(--space-3) var(--space-4); border-radius: 0 var(--radius) var(--radius) 0; }
+  .action p { margin: 0 0 var(--space-2); }
+  .action ul { margin: 0; padding-left: var(--space-5); font-size: var(--text-sm); }
+  .reviewed { font-size: var(--text-xs); color: var(--muted); margin-top: var(--space-2); }
+
+  .noskill-msg { background: var(--surface-sunk); border-radius: var(--radius); padding: var(--space-3) var(--space-4); font-size: var(--text-sm); margin-top: var(--space-4); }
+
+  /* charts */
+  .charts { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); margin-top: var(--space-4); }
+  .chart h3 { font-size: var(--text-sm); margin: 0; font-weight: 600; }
+  .chart p { font-size: var(--text-xs); color: var(--muted); margin: 0 0 var(--space-2); }
+  svg { width: 100%; height: auto; display: block; background: var(--surface-sunk); border-radius: var(--radius-sm); }
+  .obs { fill: var(--series-observed); }
+  .norm { fill: none; stroke: var(--series-normal); stroke-width: 2; stroke-dasharray: 4 3; }
+  .line { fill: none; stroke: var(--series-observed); stroke-width: 2.5; }
+  .axis { font-size: 9px; fill: var(--faint); font-family: var(--font-sans); }
+  .key { display: flex; gap: var(--space-3); font-size: var(--text-xs); color: var(--muted); margin-top: var(--space-1); }
+  .key i { display: inline-block; width: 12px; height: 3px; vertical-align: middle; margin-right: var(--space-1); }
+
+  dl { display: grid; grid-template-columns: auto 1fr; gap: var(--space-2) var(--space-4); margin: 0; font-size: var(--text-sm); }
+  dt { color: var(--muted); }
+  dd { margin: 0; }
+  .sep { font-size: var(--text-xs); color: var(--faint); margin-top: var(--space-3); }
+
+  /* state toggle (prototype only) */
+  .toggle { position: fixed; bottom: var(--space-4); right: var(--space-4); background: var(--text); color: var(--surface); font-size: var(--text-xs); padding: var(--space-2) var(--space-3); border-radius: var(--radius); }
+  .toggle button { font: inherit; margin-left: var(--space-2); cursor: pointer; }
+  body.ns .skill-only { display: none; }
+  body:not(.ns) .ns-only { display: none; }
+
+  footer { max-width: var(--content-max); margin: var(--space-5) auto 0; padding: var(--space-4) var(--space-5) var(--space-6); border-top: 1px solid var(--border); font-size: var(--text-xs); color: var(--muted); display: flex; gap: var(--space-5); flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <a class="brand" href="index.html">Dro<span>pre</span></a>
+    <nav><a href="index.html">Risk map</a><a href="#">Track record</a><a href="#">About the model</a></nav>
+    <div class="lang"><b>English</b> · Kinyarwanda</div>
+  </div>
+</header>
+
+<main>
+  <div class="crumb"><a href="index.html">Risk map</a> / Eastern Province / Kayonza</div>
+  <div class="head">
+    <div>
+      <h1>Kayonza</h1>
+      <p class="sub">Season B 2027 (March-May) · issued 28 Feb 2027</p>
+    </div>
+    <div class="actions">
+      <a class="btn ghost" href="index.html">Back to map</a>
+      <a class="btn" href="brief.html">Download brief</a>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- forecast -->
+    <section class="card">
+      <h2>Drought chance this season</h2>
+
+      <div class="skill-only">
+        <span class="tier alert">Alert</span>
+        <div class="big">46%</div>
+        <div class="range">Likely range 34-58% · usual rate 18% (about 1 season in 6)</div>
+        <div class="scale" aria-hidden="true"><div class="band"></div><div class="hist"></div><div class="pt"></div></div>
+        <div class="scale-labels"><span>0%</span><span>| usual 18%</span><span>100%</span></div>
+        <div class="facts">
+          <div class="fact"><b>2.6&times;</b><span>the usual chance</span></div>
+          <div class="fact"><b>-0.9</b><span>SPI so far, Season A</span></div>
+          <div class="fact"><b>+0.6 &deg;C</b><span>Indian Ocean (DMI), Jan</span></div>
+        </div>
+      </div>
+
+      <div class="ns-only">
+        <span class="tier noskill">No skill</span>
+        <div class="big">18%</div>
+        <div class="range">Historical rate: drought in 8 of 45 Season B years</div>
+        <div class="noskill-msg">The model has not beaten the historical rate for this district and season in testing, so no forecast is shown. Use the historical rate for planning.</div>
+      </div>
+    </section>
+
+    <!-- suggested action -->
+    <section class="card">
+      <h2>Suggested action</h2>
+      <div class="action skill-only">
+        <p><strong>Prepare for a drier than usual Season B.</strong></p>
+        <ul>
+          <li>Prioritise drought-tolerant bean and sorghum seed in input distribution.</li>
+          <li>Advise early planting with the first reliable rains.</li>
+          <li>Check readiness of small-scale irrigation and water harvesting sites.</li>
+          <li>Flag the district to MINEMA for relief-stock planning.</li>
+        </ul>
+      </div>
+      <div class="action ns-only" style="border-left-color: var(--tier-noskill-ink)">
+        <p><strong>Plan for a typical season.</strong> Follow normal seasonal guidance and watch the 10-day updates.</p>
+      </div>
+      <div class="reviewed">Standard guidance for this tier and season, reviewed by an agronomist. Not an official warning.</div>
+    </section>
+  </div>
+
+  <!-- recent conditions -->
+  <section class="card" style="margin-top: var(--space-4)">
+    <h2>Recent conditions</h2>
+    <div class="charts" style="margin-top:0">
+      <div class="chart">
+        <h3>Rainfall, Season A</h3>
+        <p>mm per 10 days, Sep-Jan</p>
+        <svg viewBox="0 0 240 120" role="img" aria-label="Rainfall below normal in most dekads">
+          <rect class="obs" x="10"  y="92" width="12" height="18"/>
+          <rect class="obs" x="26"  y="80" width="12" height="30"/>
+          <rect class="obs" x="42"  y="74" width="12" height="36"/>
+          <rect class="obs" x="58"  y="86" width="12" height="24"/>
+          <rect class="obs" x="74"  y="62" width="12" height="48"/>
+          <rect class="obs" x="90"  y="70" width="12" height="40"/>
+          <rect class="obs" x="106" y="78" width="12" height="32"/>
+          <rect class="obs" x="122" y="56" width="12" height="54"/>
+          <rect class="obs" x="138" y="66" width="12" height="44"/>
+          <rect class="obs" x="154" y="84" width="12" height="26"/>
+          <rect class="obs" x="170" y="90" width="12" height="20"/>
+          <rect class="obs" x="186" y="98" width="12" height="12"/>
+          <rect class="obs" x="202" y="102" width="12" height="8"/>
+          <rect class="obs" x="218" y="100" width="12" height="10"/>
+          <polyline class="norm" points="16,88 32,76 48,64 64,56 80,48 96,44 112,42 128,44 144,50 160,60 176,72 192,84 208,92 224,96"/>
+          <text class="axis" x="10" y="119">Sep</text><text class="axis" x="200" y="119">Jan</text>
+        </svg>
+        <div class="key"><span><i style="background:var(--series-observed)"></i>2026/27</span><span><i style="background:var(--series-normal)"></i>usual</span></div>
+      </div>
+      <div class="chart">
+        <h3>Soil moisture</h3>
+        <p>top layer, % of usual</p>
+        <svg viewBox="0 0 240 120" role="img" aria-label="Soil moisture falling to 72 percent of usual">
+          <line x1="0" y1="50" x2="240" y2="50" class="norm"/>
+          <polyline class="line" points="10,48 40,52 70,46 100,56 130,60 160,68 190,74 230,78"/>
+          <text class="axis" x="200" y="46">100%</text><text class="axis" x="196" y="92">72%</text>
+          <text class="axis" x="10" y="119">Sep</text><text class="axis" x="210" y="119">Feb</text>
+        </svg>
+        <div class="key"><span><i style="background:var(--series-observed)"></i>2026/27</span><span><i style="background:var(--series-normal)"></i>usual</span></div>
+      </div>
+      <div class="chart">
+        <h3>Vegetation (NDVI)</h3>
+        <p>greenness, % of usual</p>
+        <svg viewBox="0 0 240 120" role="img" aria-label="Vegetation slightly below usual">
+          <line x1="0" y1="50" x2="240" y2="50" class="norm"/>
+          <polyline class="line" points="10,52 40,50 70,48 100,52 130,56 160,60 190,62 230,64"/>
+          <text class="axis" x="200" y="46">100%</text><text class="axis" x="200" y="78">88%</text>
+          <text class="axis" x="10" y="119">Sep</text><text class="axis" x="210" y="119">Feb</text>
+        </svg>
+        <div class="key"><span><i style="background:var(--series-observed)"></i>2026/27</span><span><i style="background:var(--series-normal)"></i>usual</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- vulnerability, separate from the forecast -->
+  <section class="card" style="margin-top: var(--space-4)">
+    <h2>Structural vulnerability</h2>
+    <dl>
+      <dt>Drought susceptibility</dt><dd>High (risk atlas)</dd>
+      <dt>Irrigated cropland</dt><dd>4% of cultivated area</dd>
+      <dt>Main Season B crops</dt><dd>Beans, sorghum, cassava, bananas</dd>
+      <dt>Past drought seasons</dt><dd>2016 B, 2021 A, 2025 A</dd>
+    </dl>
+    <p class="sep">Shown separately from the forecast: describes how hard a drought would hit, not how likely it is.</p>
+  </section>
+</main>
+
+<footer>
+  <span>Data to 20 Feb 2027 (CHIRPS v3, ERA5-Land, MODIS NDVI)</span>
+  <span>Model rf-2027.02</span>
+  <span>Decision support, not an official warning.</span>
+</footer>
+
+<div class="toggle">Prototype state:<button onclick="document.body.classList.toggle('ns')">Toggle forecast / no skill</button></div>
+</body>
+</html>
