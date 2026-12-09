@@ -1,44 +1,42 @@
 # Coding Standards
 
-> Conventions for Dropre: Next.js 16 frontend, FastAPI backend and ML service,
-> scikit-learn model, Postgres. Commands live in `AGENTS.md`.
+> Conventions for Dropre: Next.js 16 frontend, FastAPI backend, Python
+> pipeline (scikit-learn, XGBoost), file storage. Commands live in `AGENTS.md`.
 
 ## Architecture
 
-- Monorepo: `frontend/` (Next.js), `backend/` (FastAPI gateway), `ml-service/`
-  (FastAPI + scikit-learn), Postgres. Wired by `docker-compose.yml`.
-- The browser talks only to `backend/` (via `NEXT_PUBLIC_API_URL`). Only
-  `backend/` calls `ml-service/` (via `ML_SERVICE_URL`) and the database.
-- Keep services independent: no shared Python package between `backend/` and
-  `ml-service/`. Duplicate a small schema rather than couple them.
+- Monorepo: `frontend/` (Next.js), `backend/` (FastAPI), `pipeline/` (Python
+  scheduled job). `frontend` and `backend` are wired by `docker-compose.yml`.
+- No database and no live model server. The pipeline writes forecast files to
+  `data/forecasts/`; the backend only reads and serves them.
+- The browser talks only to `backend/` (via `NEXT_PUBLIC_API_URL`).
+- Keep `backend/` and `pipeline/` independent: no shared Python package.
+  Duplicate a small schema rather than couple them.
 - Config comes from environment variables (`pydantic-settings` in the backend).
   Never commit `.env`; add new keys to `.env.example`.
 
-## Python (backend, ml-service)
+## Python (backend, pipeline)
 
 - Python 3.12, type hints on all function signatures
 - FastAPI app in `app/main.py`; split into `app/<module>.py` files as it grows
 - Pydantic models for every request and response body
 - Validate inputs at the API boundary (Pydantic `Field` constraints, known
   district names) and return proper HTTP status codes via `HTTPException`
-- Map downstream failures (ML service, database) to a clear 5xx with a short
-  detail message, as `/health/ml` does
-- Database access through SQLAlchemy 2.0 in `backend/` only
-  > TODO: migrations tool not chosen yet (Alembic is the usual fit); decide when
-  > the first table lands.
+- Map a missing or unreadable forecast file to a clear 5xx with a short detail
+  message, never a raw traceback
 - Naming: `snake_case` functions and modules, `PascalCase` classes,
   `UPPER_SNAKE_CASE` constants
 
 ## ML model
 
-- Training code and data prep stay out of the serving path; the ML service only
-  loads a saved artifact from `ml-service/models/`
-- Model binaries (`*.joblib`, `*.onnx`) are gitignored; record how to reproduce
-  them (data source, script, version) alongside the training code
-- Raw data lives in `datasets/` (gitignored)
-- Every prediction response carries `model_version`
+- Data prep, training and forecasting live in `pipeline/`; the backend never
+  loads a model, it only serves forecast files
+- Model binaries go in `models/` (gitignored); record how to reproduce them
+  (data source, script, version) alongside the training code
+- Raw data lives in `datasets/`, derived features in `data/features/` (both
+  gitignored); forecasts in `data/forecasts/` are tracked and never rewritten
+- Every forecast record carries `model_version`
 - Probabilities are always in `[0, 1]`
-  > TODO: training code location not decided yet.
 
 ## TypeScript / React (frontend)
 
@@ -49,7 +47,7 @@
   browser APIs
 - This is Next.js 16: read `frontend/AGENTS.md` and the bundled docs in
   `frontend/node_modules/next/dist/docs/` before using framework APIs
-- Fetch data from the backend API, not directly from the ML service or database
+- Fetch data from the backend API, never by reading forecast files directly
 
 ## File Organization (frontend)
 
@@ -111,12 +109,12 @@ of the switch; the skills and `ai-interaction.md` only point back here.
   didn't foresee, add a focused test then.
 - An empty suite should fail, not pass, so "no tests ran" never looks like "passed".
 - Python tests live in each service's `tests/` folder (`tests/test_*.py`) and use
-  FastAPI's `TestClient`; mock the ML service with `httpx` mocking when testing
-  the backend.
+  FastAPI's `TestClient` for the backend; point backend tests at small fixture
+  forecast files rather than the real `data/forecasts/`.
 - Run them via the project's test command (see Commands in `AGENTS.md`), not a
   hardcoded tool name.
 
-Stack binding: pytest for `backend/` and `ml-service/` (configured). The frontend
+Stack binding: pytest for `backend/` and `pipeline/` (configured). The frontend
 has no runner yet; if one is added via `/tests`, prefer Vitest.
 
 ## Browser Verification

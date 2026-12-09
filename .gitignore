@@ -17,9 +17,12 @@ node_modules/
 .next/
 
 # Model artifacts (large binaries)
-ml-service/models/*.joblib
-ml-service/models/*.onnx
-ml/models/
+models/*
+!models/.gitkeep
+
+# Derived pipeline data (re-creatable). data/forecasts/ stays tracked.
+data/features/*
+!data/features/.gitkeep
 
 # Next.js extras
 out/

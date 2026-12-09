@@ -14,13 +14,15 @@ for optional tool settings.
 ## What this is
 
 Dropre predicts the probability of drought conditions in Rwandan districts and
-serves those predictions on the web. It is a monorepo of three services plus
-Postgres, wired together by `docker-compose.yml`:
+serves those predictions on the web. It is a monorepo with no database and no
+live model server; the two web services are wired together by `docker-compose.yml`:
 
 - `frontend/` - Next.js 16 (App Router, TypeScript, Tailwind v4), npm
-- `backend/` - FastAPI API gateway (SQLAlchemy + Postgres), calls the ML service
-- `ml-service/` - FastAPI service that loads the trained scikit-learn model
-  (`ml-service/models/model.joblib`) and serves `/predict`
+- `backend/` - FastAPI API that serves the precomputed forecast files to the frontend
+- `pipeline/` - Python data and modelling pipeline, run as a scheduled job; it
+  writes forecasts to `data/forecasts/` (tracked in git). Raw data lives in
+  `datasets/`, derived features in `data/features/`, model binaries in `models/`
+  (all gitignored)
 
 This project is built with the **AI Blueprint**, a workflow layer, not an
 app skeleton. To start a new project, scaffold the app first in an empty folder
@@ -94,8 +96,7 @@ Each service is run from its own directory. Python services use their own
 **Full stack**
 
 - Run everything: `docker compose up --build` (copy `.env.example` to `.env` first)
-- URLs: frontend http://localhost:3000, backend http://localhost:8000,
-  ML service http://localhost:8001, Postgres localhost:5432
+- URLs: frontend http://localhost:3000, backend http://localhost:8000
 
 **Frontend** (`cd frontend`)
 
@@ -111,13 +112,12 @@ Each service is run from its own directory. Python services use their own
 - Dev server: `uvicorn app.main:app --reload --port 8000`
 - Test: `python -m pytest`
 
-**ML service** (`cd ml-service`)
+**Pipeline** (`cd pipeline`)
 
-- Install: `pip install -r requirements.txt`
-- Dev server: `uvicorn app.main:app --reload --port 8001`
+- Install: `pip install -r requirements.txt` (pinned for Python 3.12)
 - Test: `python -m pytest`
 
-Tests: pytest is configured for `backend/` and `ml-service/` and is a gate for
+Tests: pytest is configured for `backend/` and `pipeline/` and is a gate for
 logic-bearing steps in those services. The frontend has no unit test runner yet;
 run `/tests` or `$tests` to add one if needed.
 

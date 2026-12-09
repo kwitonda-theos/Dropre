@@ -16,7 +16,7 @@ Start with your first real slice of functionality.
 
 ## Your features
 
-- [ ] 1. Project setup: remove the ml-service and Postgres from the scaffold, add folders for raw data, features, models and forecasts, and a pinned pipeline requirements file.
+- [x] 1. Project setup: remove the ml-service and Postgres from the scaffold, add folders for raw data, features, models and forecasts, and a pinned pipeline requirements file.
 - [ ] 3. District boundaries: load the 30 districts and check they join cleanly to every other dataset.
 - [ ] 4. Rainfall: download CHIRPS v3 and average it to districts, weighted by cropland.
 - [ ] 5. Temperature, humidity, soil moisture and vegetation: download ERA5-Land, derive humidity and vapour pressure deficit, and add vegetation (NDVI) per district for display.
