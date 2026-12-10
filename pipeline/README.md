@@ -28,7 +28,7 @@ python -m dropre_pipeline.climate_indices
 ```
 
 Downloads two public NOAA text files and writes
-`data/features/climate_indices.parquet` (`index_name`, `month`, `value`):
+`data/processed/climate_indices.csv` (`index_name`, `month` as `YYYY-MM-DD`, `value`):
 
 - `nino34_oni`: Oceanic Niño Index, the ANOM column of
   https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt

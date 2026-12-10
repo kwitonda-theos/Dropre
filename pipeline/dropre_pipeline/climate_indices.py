@@ -1,7 +1,7 @@
 """El Niño (ONI) and Indian Ocean Dipole (DMI) monthly series.
 
 Downloads NOAA's public text files, parses them into one long table
-(`index_name`, `month`, `value`) and writes it to `paths.CLIMATE_INDICES_FILE`.
+(`index_name`, `month`, `value`) and writes it as CSV to `paths.CLIMATE_INDICES_FILE`.
 
 Month convention: `month` is the first day of the last calendar month whose data
 went into the value. For ONI, a three-month running mean, that is the last month
@@ -136,12 +136,12 @@ def combine(oni: pd.DataFrame, dmi: pd.DataFrame) -> pd.DataFrame:
 
 
 def write_indices(df: pd.DataFrame, path: Path) -> None:
-    """Write Parquet, replacing `path` only once the new file is complete."""
+    """Write CSV (`month` as an ISO date), replacing `path` only once the new file is complete."""
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     os.close(fd)
     try:
-        df.to_parquet(tmp_name, index=False)
+        df.to_csv(tmp_name, index=False, date_format="%Y-%m-%d")
         os.replace(tmp_name, path)
     except BaseException:
         Path(tmp_name).unlink(missing_ok=True)

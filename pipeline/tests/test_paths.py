@@ -24,9 +24,9 @@ def test_folders_sit_under_repo_root(folder: Path, relative: Path) -> None:
     assert folder.relative_to(paths.REPO_ROOT) == relative
 
 
-def test_climate_indices_file_sits_in_features_folder() -> None:
-    assert paths.CLIMATE_INDICES_FILE.parent == paths.FEATURES_DIR
-    assert paths.CLIMATE_INDICES_FILE.suffix == ".parquet"
+def test_climate_indices_file_sits_in_processed_folder() -> None:
+    assert paths.CLIMATE_INDICES_FILE.parent == paths.PROCESSED_DIR
+    assert paths.CLIMATE_INDICES_FILE.suffix == ".csv"
 
 
 def test_processed_and_boundary_paths() -> None:

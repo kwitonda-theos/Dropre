@@ -92,19 +92,28 @@ def test_combine_rejects_duplicate_month() -> None:
         ci.combine(pd.concat([oni, oni.iloc[:1]]), ci.parse_dmi(DMI_TEXT))
 
 
-def test_write_indices_round_trips_parquet(tmp_path: Path) -> None:
+def test_write_indices_round_trips_csv(tmp_path: Path) -> None:
     df = ci.combine(ci.parse_oni(ONI_TEXT), ci.parse_dmi(DMI_TEXT))
-    path = tmp_path / "nested" / "climate_indices.parquet"
+    path = tmp_path / "nested" / "climate_indices.csv"
     ci.write_indices(df, path)
-    pd.testing.assert_frame_equal(pd.read_parquet(path), df)
+    lines = path.read_text(encoding="utf-8").splitlines()
+    assert lines[0] == "index_name,month,value"
+    assert "nino34_oni,1950-02-01,-1.53" in lines
+    back = pd.read_csv(path, parse_dates=["month"])
+    pd.testing.assert_frame_equal(back, df, check_dtype=False)
+    assert back["month"].dtype.kind == "M"
     assert [p.name for p in path.parent.iterdir()] == [path.name]
 
 
-def test_write_indices_keeps_old_file_when_write_fails(tmp_path: Path) -> None:
-    path = tmp_path / "climate_indices.parquet"
+def test_write_indices_keeps_old_file_when_write_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail(self: pd.DataFrame, *args: object, **kwargs: object) -> None:
+        raise OSError("disk full")
+
+    path = tmp_path / "climate_indices.csv"
     path.write_bytes(b"old")
-    with pytest.raises(Exception):
-        ci.write_indices(pd.DataFrame({"bad": [object()]}), path)
+    monkeypatch.setattr(pd.DataFrame, "to_csv", fail)
+    with pytest.raises(OSError, match="disk full"):
+        ci.write_indices(ci.parse_oni(ONI_TEXT), path)
     assert path.read_bytes() == b"old"
     assert [p.name for p in tmp_path.iterdir()] == [path.name]
 
@@ -113,7 +122,7 @@ def test_main_reports_failed_download(monkeypatch: pytest.MonkeyPatch, capsys: p
     def fail(url: str, timeout: float = 30) -> str:
         raise OSError("network down")
 
-    out = tmp_path / "climate_indices.parquet"
+    out = tmp_path / "climate_indices.csv"
     monkeypatch.setattr(ci, "fetch_text", fail)
     monkeypatch.setattr(ci, "CLIMATE_INDICES_FILE", out)
     assert ci.main() == 1
@@ -123,8 +132,8 @@ def test_main_reports_failed_download(monkeypatch: pytest.MonkeyPatch, capsys: p
 
 def test_main_writes_both_indices(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     texts = {ci.ONI_URL: ONI_TEXT, ci.DMI_URL: DMI_TEXT}
-    out = tmp_path / "climate_indices.parquet"
+    out = tmp_path / "climate_indices.csv"
     monkeypatch.setattr(ci, "fetch_text", lambda url, timeout=30: texts[url])
     monkeypatch.setattr(ci, "CLIMATE_INDICES_FILE", out)
     assert ci.main() == 0
-    assert sorted(pd.read_parquet(out)["index_name"].unique()) == ["iod_dmi", "nino34_oni"]
+    assert sorted(pd.read_csv(out)["index_name"].unique()) == ["iod_dmi", "nino34_oni"]
