@@ -22,3 +22,8 @@ def test_repo_root_is_the_project_root() -> None:
 def test_folders_sit_under_repo_root(folder: Path, relative: Path) -> None:
     assert folder.is_absolute()
     assert folder.relative_to(paths.REPO_ROOT) == relative
+
+
+def test_climate_indices_file_sits_in_features_folder() -> None:
+    assert paths.CLIMATE_INDICES_FILE.parent == paths.FEATURES_DIR
+    assert paths.CLIMATE_INDICES_FILE.suffix == ".parquet"

@@ -12,3 +12,6 @@ FEATURES_DIR = REPO_ROOT / "data" / "features"
 MODELS_DIR = REPO_ROOT / "models"
 # Forecasts archived exactly as issued: tracked in git.
 FORECASTS_DIR = REPO_ROOT / "data" / "forecasts"
+
+# ONI and DMI monthly series, written by climate_indices.py: re-creatable.
+CLIMATE_INDICES_FILE = FEATURES_DIR / "climate_indices.parquet"
