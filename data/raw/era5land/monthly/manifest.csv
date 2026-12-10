@@ -1,0 +1,10 @@
+file,years,variables,area_NWSE,retrieved_utc
+era5land_monthly_1981-1985.nc,1981-1985,2m_temperature;2m_dewpoint_temperature;volumetric_soil_water_layer_1;volumetric_soil_water_layer_2,-0.9;28.7;-3.0;31.0,2026-12-10T16:16:15Z
+era5land_monthly_1986-1990.nc,1986-1990,2m_temperature;2m_dewpoint_temperature;volumetric_soil_water_layer_1;volumetric_soil_water_layer_2,-0.9;28.7;-3.0;31.0,2026-12-10T16:17:09Z
+era5land_monthly_1991-1995.nc,1991-1995,2m_temperature;2m_dewpoint_temperature;volumetric_soil_water_layer_1;volumetric_soil_water_layer_2,-0.9;28.7;-3.0;31.0,2026-12-10T16:18:06Z
+era5land_monthly_1996-2000.nc,1996-2000,2m_temperature;2m_dewpoint_temperature;volumetric_soil_water_layer_1;volumetric_soil_water_layer_2,-0.9;28.7;-3.0;31.0,2026-12-10T16:21:04Z
+era5land_monthly_2001-2005.nc,2001-2005,2m_temperature;2m_dewpoint_temperature;volumetric_soil_water_layer_1;volumetric_soil_water_layer_2,-0.9;28.7;-3.0;31.0,2026-12-10T16:22:01Z
+era5land_monthly_2006-2010.nc,2006-2010,2m_temperature;2m_dewpoint_temperature;volumetric_soil_water_layer_1;volumetric_soil_water_layer_2,-0.9;28.7;-3.0;31.0,2026-12-10T16:22:59Z
+era5land_monthly_2011-2015.nc,2011-2015,2m_temperature;2m_dewpoint_temperature;volumetric_soil_water_layer_1;volumetric_soil_water_layer_2,-0.9;28.7;-3.0;31.0,2026-12-10T16:23:56Z
+era5land_monthly_2016-2020.nc,2016-2020,2m_temperature;2m_dewpoint_temperature;volumetric_soil_water_layer_1;volumetric_soil_water_layer_2,-0.9;28.7;-3.0;31.0,2026-12-10T16:24:50Z
+era5land_monthly_2021-2025.nc,2021-2025,2m_temperature;2m_dewpoint_temperature;volumetric_soil_water_layer_1;volumetric_soil_water_layer_2,-0.9;28.7;-3.0;31.0,2026-12-10T16:26:13Z
