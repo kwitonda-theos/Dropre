@@ -1,6 +1,6 @@
 # Dropre (DroPre) - Project Overview
 
-<!-- blueprint:source-hash 6cf1f5e1417f9462b52af90abfabbd8e22583001c3089978c3a456f2878b9d6a -->
+<!-- blueprint:source-hash 791dff0662155d0cc79529d6135bac8d2b2fdb4eff951217f9027eaa62dc61b5 -->
 
 > Seasonal drought-probability forecasts for Rwanda's 30 districts (Seasons A and B), shown on a map-first planning dashboard. Decision support, not an official warning.
 
@@ -42,7 +42,7 @@ In build-plan order. **Headline:** #18 dashboard map, backed by the calibrated m
 4. **Rainfall** - CHIRPS v3 averaged to districts, cropland-weighted.
 5. **Temperature, humidity, soil moisture, vegetation** - ERA5-Land per district, derived humidity and VPD, plus NDVI for display.
 6. **Climate indices** - Nino 3.4 / ONI and Indian Ocean Dipole (DMI) monthly series.
-7. **Drought labels** - SPI (SPEI for comparison) per district for Seasons A and B; drought = SPI <= -1.
+7. **Drought labels** - merged monthly district climate table; monthly SPI/SPEI (1, 3, 4, 6, 12 months); Season A (Sep-Dec) and B (Mar-May) labels: moderate SPI <= -1, severe <= -1.5.
 8. **Label checks** - compare labels with reported drought events and survey yield shortfalls.
 
 **Modelling**
@@ -73,7 +73,7 @@ In build-plan order. **Headline:** #18 dashboard map, backed by the calibrated m
 
 ## Data model
 
-Keys shared by most tables: `district_id`, `season` (`A` | `B`), `year`. Storage is files (Parquet/GeoJSON, optional DuckDB). Raw downloads are re-creatable and kept out of the repo. No database server; the backend reads these files.
+Keys shared by most tables: `district_id`, `season` (`A` | `B`), `year`. Storage is CSV and GeoJSON files. Raw downloads are re-creatable and kept out of the repo. No database server; the backend reads these files.
 
 ### District (GeoJSON)
 - `district_id` (str, stable code) - join key for every table
@@ -97,9 +97,18 @@ Keys shared by most tables: `district_id`, `season` (`A` | `B`), `year`. Storage
 - `irrigated_share`, `input_use` (float) - fields > TODO pending survey schema
 - `n_segments` (int) - sample size, for noise flagging
 
+### ClimateDistrictMonthly (merged table, #7)
+- `district_id`, `year`, `month` (int)
+- `rain_mm`, `temp_c`, `rh_pct`, `vpd_kpa`, `soil_moisture` (float), `pet_mm` (float, for SPEI)
+
+### StandardizedIndexMonthly (#7; rainfall inputs for the models)
+- `district_id`, `year`, `month` (int)
+- `spi_1`, `spi_3`, `spi_4`, `spi_6`, `spi_12` and `spei_*` at the same scales (float, nullable)
+
 ### DroughtLabel
-- `district_id`, `season`, `year`
-- `spi` (float), `spei` (float, nullable), `is_drought` (bool, `spi <= -1`)
+- `district_id`, `season`, `year` - Season A = Sep-Dec rains, Season B = Mar-May rains
+- `spi` (float), `spei` (float, nullable) - fitted against all years from 1981
+- `drought_moderate_or_worse` (bool, `spi <= -1`), `drought_severe_or_worse` (bool, `spi <= -1.5`)
 - `check_status` (enum: unchecked, matches_report, conflicts) - from #8
 
 ### ReportedDroughtEvent (label checks only)
@@ -138,7 +147,7 @@ Data and model choices are proposals in the plan; the app architecture is decide
 - **Python + pandas, geopandas, xarray, rasterio** - download and district averaging.
 - **CHIRPS v3; ERA5-Land via Earth Engine or Copernicus CDS** - climate inputs; small text files for indices.
 - **scikit-learn + XGBoost** - Random Forest, calibration, XGBoost; no GPU/deep learning.
-- **Parquet + GeoJSON (optional DuckDB)** - storage; no database server per plan.
+- **CSV + GeoJSON** - storage; no database server per plan.
 - **Next.js** (`frontend/`) - dashboard UI with district choropleth map.
 - **FastAPI** (`backend/`) - read-only API over precomputed, archived forecast files; never runs the model live.
 - **GitHub Actions cron** - runs the pipeline, commits predictions; every forecast archived in git.
@@ -174,7 +183,7 @@ Prototype hosting; an institutional host is needed for real use (Docker setup mo
 - **Health check:** backend `/health`.
 - **Local:** `docker compose up --build` (frontend :3000, backend :8000).
 - **Env vars (pipeline job only, as GitHub Actions secrets):** `CDS_API_URL`, `CDS_API_KEY`, `EE_SERVICE_ACCOUNT_JSON`. The public app needs none of them.
-- **Storage:** small Parquet/GeoJSON files in the repo; object storage if they grow.
+- **Storage:** small CSV/GeoJSON files in the repo; object storage if they grow.
 - **Schedule (GitHub Actions cron):** 10-day updates in season; seasonal forecasts at end of August (Season A) and end of February (Season B).
 - **Domain:** > TODO.
 

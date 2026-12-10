@@ -27,3 +27,11 @@ def test_folders_sit_under_repo_root(folder: Path, relative: Path) -> None:
 def test_climate_indices_file_sits_in_features_folder() -> None:
     assert paths.CLIMATE_INDICES_FILE.parent == paths.FEATURES_DIR
     assert paths.CLIMATE_INDICES_FILE.suffix == ".parquet"
+
+
+def test_processed_and_boundary_paths() -> None:
+    assert paths.PROCESSED_DIR.relative_to(paths.REPO_ROOT) == Path("data/processed")
+    assert paths.BOUNDARIES_FILE.relative_to(paths.REPO_ROOT) == Path(
+        "data/boundaries/geoBoundaries-RWA-ADM2.geojson"
+    )
+    assert paths.BOUNDARIES_FILE.is_file()

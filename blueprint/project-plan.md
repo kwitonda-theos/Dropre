@@ -20,7 +20,7 @@ Farmers would be reached through extension staff and existing SMS channels, not 
 These users are my assumption from the research. Interview a few of them before designing screens. The institutional partner is not yet known.
 3. Features - What does the MVP need?
 • Download and district-average rainfall, temperature, humidity, soil moisture and vegetation (NDVI) from open sources. Vegetation is shown on district pages and used as a model input only if it improves skill.
-• Compute a seasonal drought label per district (SPI of -1 or lower) for Seasons A and B, with SPEI computed for comparison.
+• Compute a seasonal drought label per district for Season A (September to December rains) and Season B (March to May rains): moderate or worse is SPI of -1 or lower, severe or worse is -1.5 or lower, with SPEI computed for comparison. SPI and SPEI are fitted against all available years (1981 onwards). Monthly SPI and SPEI over 1, 3, 4, 6 and 12 months are also kept as rainfall inputs for the models.
 • Build features known before each season's rain window opens.
 • Train baselines (historical rate, persistence, logistic regression) to beat.
 • Train Random Forest and XGBoost classifiers that output drought probabilities.
@@ -41,7 +41,9 @@ These users are my assumption from the research. Interview a few of them before 
 • District-level climate series: rainfall, temperature, humidity, soil moisture, vegetation, by 10-day or monthly step.
 • Climate indices: El Niño and Indian Ocean values, monthly.
 • Seasonal Agricultural Survey district tables and microdata: crop area, yield, production, irrigation and inputs, by season. Microdata stays private; only derived district aggregates are used in the app.
-• Drought labels per district, season and year.
+• A merged monthly district climate table (rainfall, temperature, humidity, soil moisture).
+• Monthly SPI and SPEI per district over 1, 3, 4, 6 and 12 months.
+• Drought labels per district, season and year (moderate-or-worse and severe-or-worse flags).
 • Feature tables used for training, with the date each value was known.
 • Model outputs: probability, range, tier, issue date and model version for each district and season.
 • Evaluation results: skill scores, reliability and hits and misses.
@@ -54,7 +56,7 @@ These are proposals, not decisions.
 • Data handling: pandas, geopandas, xarray and rasterio for district averaging.
 • Data access: CHIRPS v3 downloads, ERA5-Land through Google Earth Engine or the Copernicus Climate Data Store, small text files for the climate indices (Niño 3.4 / ONI and the Indian Ocean Dipole Mode Index).
 • Models: scikit-learn (Random Forest, calibration) and XGBoost. Tree models only, so no deep learning framework or GPU is needed.
-• Storage: Parquet and GeoJSON files, with an optional DuckDB file. No database server.
+• Storage: CSV and GeoJSON files. No database server.
 • Dashboard: Next.js frontend with a district choropleth map, reading from the FastAPI backend.
 • Scheduling: a GitHub Actions cron job that runs the pipeline, writes predictions to files and commits them as archived forecasts; no live model server. The FastAPI backend reads and serves those files.
 • Tracking: git for code, with every forecast archived as issued.
@@ -76,7 +78,7 @@ Proposed for the prototype:
 • Host: Vercel (free) for the Next.js frontend; Render free tier for the FastAPI backend, which sleeps when idle and so suits a prototype only. Plan an institutional host for real use; the Docker setup moves unchanged.
 • App type: Next.js frontend plus a FastAPI backend that reads precomputed predictions files.
 • Env vars (by name): CDS_API_URL and CDS_API_KEY for Copernicus downloads, EE_SERVICE_ACCOUNT_JSON for Earth Engine. Only the pipeline job needs them, not the public app; they are stored as GitHub Actions secrets.
-• Storage: small Parquet and GeoJSON files in the repository for now; move to object storage if they grow. No database.
+• Storage: small CSV and GeoJSON files in the repository for now; move to object storage if they grow. No database.
 • Scheduled jobs (GitHub Actions cron): the pipeline runs a 10-day update in season, plus seasonal forecasts at the end of August (Season A) and end of February (Season B).
 • Health check: the backend's /health endpoint.
 • Domain: unknown.

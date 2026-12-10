@@ -15,3 +15,9 @@ FORECASTS_DIR = REPO_ROOT / "data" / "forecasts"
 
 # ONI and DMI monthly series, written by climate_indices.py: re-creatable.
 CLIMATE_INDICES_FILE = FEATURES_DIR / "climate_indices.parquet"
+
+# District climate tables from the rainfall and ERA5-Land steps, plus drought
+# labels: tracked in git.
+PROCESSED_DIR = REPO_ROOT / "data" / "processed"
+# District boundaries (30 polygons; `shapeName` is the district name): tracked.
+BOUNDARIES_FILE = REPO_ROOT / "data" / "boundaries" / "geoBoundaries-RWA-ADM2.geojson"

@@ -21,7 +21,7 @@ Start with your first real slice of functionality.
 - [x] 4. Rainfall: download CHIRPS v3 and average it to districts, weighted by cropland.
 - [x] 5. Temperature, humidity, soil moisture and vegetation: download ERA5-Land, derive humidity and vapour pressure deficit, and add vegetation (NDVI) per district for display.
 - [x] 6. Climate indices: add the El Niño (Niño 3.4 / ONI) and Indian Ocean Dipole (DMI) series.
-- [ ] 7. Drought labels: compute SPI (and SPEI for comparison) per district for Season A and Season B.
+- [x] 7. Drought labels: merge the district climate tables, compute monthly SPI and SPEI (1, 3, 4, 6 and 12 months), and label Season A (Sep-Dec) and Season B (Mar-May) droughts per district (moderate SPI <= -1, severe <= -1.5).
 - [ ] 8. Label checks: compare labels with reported drought events and district yield shortfalls from the survey.
 - [ ] 9. Features: build leak-free inputs dated before each season's issue date.
 - [ ] 10. Baselines: historical rate, persistence and logistic regression.
