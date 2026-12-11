@@ -24,6 +24,11 @@ models/*
 data/features/*
 !data/features/.gitkeep
 
+# Raw downloads. Manifests stay tracked: they record what to download again.
+data/raw/**
+!data/raw/**/
+!data/raw/**/manifest.csv
+
 # Next.js extras
 out/
 build/

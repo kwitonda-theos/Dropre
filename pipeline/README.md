@@ -5,7 +5,7 @@ It runs as a scheduled job and writes files; it is not a server.
 
 | Folder | Holds | In git |
 |---|---|---|
-| `datasets/` | Raw downloads and survey tables (re-creatable) | No |
+| `data/raw/` | Raw downloads (re-creatable) | Only `manifest.csv` files |
 | `data/features/` | Derived feature tables (re-creatable) | No |
 | `models/` | Trained model binaries | No |
 | `data/forecasts/` | Forecasts archived exactly as issued; the backend serves these | Yes |

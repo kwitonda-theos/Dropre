@@ -33,7 +33,7 @@
   loads a model, it only serves forecast files
 - Model binaries go in `models/` (gitignored); record how to reproduce them
   (data source, script, version) alongside the training code
-- Raw data lives in `datasets/`, derived features in `data/features/` (both
+- Raw data lives in `data/raw/`, derived features in `data/features/` (both
   gitignored); forecasts in `data/forecasts/` are tracked and never rewritten
 - Every forecast record carries `model_version`
 - Probabilities are always in `[0, 1]`

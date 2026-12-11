@@ -21,7 +21,7 @@ live model server; the two web services are wired together by `docker-compose.ym
 - `backend/` - FastAPI API that serves the precomputed forecast files to the frontend
 - `pipeline/` - Python data and modelling pipeline, run as a scheduled job; it
   writes forecasts to `data/forecasts/` (tracked in git). Raw data lives in
-  `datasets/`, derived features in `data/features/`, model binaries in `models/`
+  `data/raw/`, derived features in `data/features/`, model binaries in `models/`
   (all gitignored)
 
 This project is built with the **AI Blueprint**, a workflow layer, not an

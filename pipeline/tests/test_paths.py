@@ -13,7 +13,7 @@ def test_repo_root_is_the_project_root() -> None:
 @pytest.mark.parametrize(
     ("folder", "relative"),
     [
-        (paths.RAW_DIR, Path("datasets")),
+        (paths.RAW_DIR, Path("data/raw")),
         (paths.FEATURES_DIR, Path("data/features")),
         (paths.MODELS_DIR, Path("models")),
         (paths.FORECASTS_DIR, Path("data/forecasts")),
