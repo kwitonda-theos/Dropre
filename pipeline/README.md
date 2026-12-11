@@ -80,6 +80,28 @@ SPI/SPEI values carry information from test years. That is fine for labels, but
 before using them as model inputs (feature 9), refit within the training years
 or show that it makes no difference.
 
+## Label checks
+
+```sh
+python -m dropre_pipeline.label_checks
+```
+
+Findings are in [LABEL_CHECKS.md](LABEL_CHECKS.md). Run after `drought_labels`.
+
+| Input | Output |
+|---|---|
+| `data/events/reported_drought_events.csv` (collected by hand) | `check_status` in `drought_labels_season.csv` |
+| `data/processed/sas_district_yields.csv` | `data/processed/label_check_yields.csv` |
+
+- **Events:** `district, province, season, year, source, description, url`. Fill
+  exactly one of district or province. `year` is the year of the rains. Add a row
+  only from a page you have read that states the season and reports drought.
+- **`check_status`:** a district report gives `matches_report` if the label is
+  moderate drought or worse, else `conflicts`. Province rows and missing reports
+  leave `unchecked`. `drought_labels` applies the same rule, so a rerun keeps it.
+- **Yields:** maize and bush beans, `anomaly = yield / median - 1` per district,
+  season and crop (at least 5 years). A shortfall is `anomaly <= -0.15`.
+
 ## Pinned requirements
 
 `requirements.txt` pins the top-level packages from the project plan. Resolved on

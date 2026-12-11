@@ -20,3 +20,5 @@ PROCESSED_DIR = REPO_ROOT / "data" / "processed"
 BOUNDARIES_FILE = REPO_ROOT / "data" / "boundaries" / "geoBoundaries-RWA-ADM2.geojson"
 # ONI and DMI monthly series, written by climate_indices.py: tracked.
 CLIMATE_INDICES_FILE = PROCESSED_DIR / "climate_indices.csv"
+# Hand-collected drought reports used to check the labels: tracked.
+EVENTS_FILE = REPO_ROOT / "data" / "events" / "reported_drought_events.csv"

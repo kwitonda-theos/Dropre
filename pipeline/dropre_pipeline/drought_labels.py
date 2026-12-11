@@ -20,7 +20,8 @@ import numpy as np
 import pandas as pd
 from scipy import special, stats
 
-from dropre_pipeline.paths import BOUNDARIES_FILE, PROCESSED_DIR
+from dropre_pipeline.paths import BOUNDARIES_FILE, EVENTS_FILE, PROCESSED_DIR
+from dropre_pipeline.reported_events import apply_check_status, load_events
 
 RAIN_FILE = PROCESSED_DIR / "rainfall_district.csv"
 ERA5_FILE = PROCESSED_DIR / "era5land_district_monthly.csv"
@@ -323,6 +324,10 @@ def main() -> int:
         merged["pet_mm"] = add_pet(merged, latitudes)
         standardized, failed = standardized_table(merged)
         labels = season_labels(standardized)
+        if EVENTS_FILE.exists():
+            labels = apply_check_status(labels, load_events(EVENTS_FILE))
+        else:
+            print(f"No reported events at {EVENTS_FILE}; every label stays unchecked")
     except (OSError, ValueError, KeyError) as error:
         print(f"drought labels: failed: {error}", file=sys.stderr)
         return 1

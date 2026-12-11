@@ -203,7 +203,7 @@ def test_season_labels_leave_flags_empty_without_spi() -> None:
 def point_main_at(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     for name, file in (("RAIN_FILE", "rain.csv"), ("ERA5_FILE", "era5.csv"), ("BOUNDARIES_FILE", "b.geojson"),
                        ("CLIMATE_OUT", "out/climate.csv"), ("STANDARDIZED_OUT", "out/spi.csv"),
-                       ("LABELS_OUT", "out/labels.csv")):
+                       ("LABELS_OUT", "out/labels.csv"), ("EVENTS_FILE", "events.csv")):
         monkeypatch.setattr(dl, name, tmp_path / file)
 
 
@@ -242,3 +242,34 @@ def test_spei_fits_balance_skewed_toward_dry() -> None:
     assert np.isfinite(result).all()
     assert (np.argsort(result) == np.argsort(balance)).all()
     assert abs(result.std() - 1) < 0.2
+
+
+def write_main_inputs(tmp_path: Path) -> None:
+    years = range(1990, 2002)
+    rain = rain_table(["Kayonza"], years)
+    rain["rain_mm"] = np.random.default_rng(9).gamma(2.0, 50.0, size=len(rain))
+    rain.to_csv(tmp_path / "rain.csv", index=False)
+    era5_table(["Kayonza"], years).to_csv(tmp_path / "era5.csv", index=False)
+    write_geojson(tmp_path / "b.geojson", {"Kayonza": (-2.0, -1.0)})
+
+
+def test_main_keeps_check_status_from_events(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    write_main_inputs(tmp_path)
+    (tmp_path / "events.csv").write_text(
+        "district,province,season,year,source,description,url\nKayonza,,B,1995,s,d,u\n", encoding="utf-8"
+    )
+    point_main_at(monkeypatch, tmp_path)
+
+    assert dl.main() == 0
+    labels = pd.read_csv(tmp_path / "out/labels.csv")
+    checked = labels[labels["check_status"] != "unchecked"]
+    assert list(zip(checked["season"], checked["year"])) == [("B", 1995)]
+
+
+def test_main_writes_nothing_for_invalid_events(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    write_main_inputs(tmp_path)
+    (tmp_path / "events.csv").write_text("district\nKayonza\n", encoding="utf-8")
+    point_main_at(monkeypatch, tmp_path)
+
+    assert dl.main() == 1
+    assert not (tmp_path / "out").exists()

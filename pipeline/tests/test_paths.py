@@ -35,3 +35,8 @@ def test_processed_and_boundary_paths() -> None:
         "data/boundaries/geoBoundaries-RWA-ADM2.geojson"
     )
     assert paths.BOUNDARIES_FILE.is_file()
+
+
+def test_events_file_is_tracked_input() -> None:
+    assert paths.EVENTS_FILE.relative_to(paths.REPO_ROOT) == Path("data/events/reported_drought_events.csv")
+    assert paths.EVENTS_FILE.is_file()
