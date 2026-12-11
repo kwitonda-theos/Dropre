@@ -157,19 +157,33 @@ def _to_index(probability: np.ndarray) -> np.ndarray:
     return np.clip(stats.norm.ppf(probability), -LIMIT, LIMIT)
 
 
-def spi(values: np.ndarray) -> np.ndarray:
+def _reference_mask(values: np.ndarray, reference: np.ndarray | None) -> np.ndarray:
+    """Valid values to fit on: all of them, or only those where `reference` is True."""
+    valid = ~np.isnan(values)
+    if reference is None:
+        return valid
+    reference = np.asarray(reference, dtype=bool)
+    if reference.shape != values.shape:
+        raise ValueError("reference mask must have the same shape as the values")
+    return valid & reference
+
+
+def spi(values: np.ndarray, reference: np.ndarray | None = None) -> np.ndarray:
     """Standardized Precipitation Index for one calendar month's totals across years.
 
     Gamma fit (location 0) on the non-zero totals, mixed with the share of zeros.
+    The fit uses only the values where `reference` is True (all values when None)
+    and is then applied to every value.
     """
     values = np.asarray(values, dtype=float)
     out = np.full(values.shape, np.nan)
     valid = ~np.isnan(values)
-    x = values[valid]
-    positive = x[x > 0]
-    if x.size < MIN_VALUES or positive.size < MIN_VALUES:
+    fit = values[_reference_mask(values, reference)]
+    positive = fit[fit > 0]
+    if fit.size < MIN_VALUES or positive.size < MIN_VALUES:
         return out
-    zero_share = 1 - positive.size / x.size
+    zero_share = 1 - positive.size / fit.size
+    x = values[valid]
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
@@ -183,18 +197,20 @@ def spi(values: np.ndarray) -> np.ndarray:
     return out
 
 
-def spei(values: np.ndarray) -> np.ndarray:
+def spei(values: np.ndarray, reference: np.ndarray | None = None) -> np.ndarray:
     """Standardized Precipitation-Evapotranspiration Index for one calendar month.
 
     `values` are water balances (rain minus PET). Three-parameter log-logistic in
     its generalized-logistic form (Hosking), fitted by L-moments as in the SPEI
     R package. Unlike the plain log-logistic it also fits balances skewed toward
-    dry values, which are common at long scales.
+    dry values, which are common at long scales. The fit uses only the values
+    where `reference` is True (all values when None) and is then applied to
+    every value.
     """
     values = np.asarray(values, dtype=float)
     out = np.full(values.shape, np.nan)
     valid = ~np.isnan(values)
-    x = np.sort(values[valid])
+    x = np.sort(values[_reference_mask(values, reference)])
     n = x.size
     if n < MIN_VALUES:
         return out
@@ -233,10 +249,13 @@ def _check_contiguous(group: pd.DataFrame) -> None:
         )
 
 
-def standardized_table(merged: pd.DataFrame) -> tuple[pd.DataFrame, int]:
+def standardized_table(
+    merged: pd.DataFrame, reference_years: set[int] | None = None
+) -> tuple[pd.DataFrame, int]:
     """SPI and SPEI at every scale for every row, fitted per district and calendar month.
 
-    Returns the table and the number of fits that failed despite enough data.
+    Fits use only `reference_years` (all years when None) and are applied to every
+    row. Returns the table and the number of fits that failed despite enough data.
     """
     out = merged[KEY].copy()
     columns = [f"{kind}_{n}" for kind in ("spi", "spei") for n in SCALES]
@@ -252,12 +271,16 @@ def standardized_table(merged: pd.DataFrame) -> tuple[pd.DataFrame, int]:
             balance_sum = rolling_sum(balance, n)
             for month in range(1, 13):
                 index = group.index[group["month"] == month]
+                reference = None
+                if reference_years is not None:
+                    reference = group.loc[index, "year"].isin(reference_years).to_numpy()
                 for kind, totals, func in (("spi", rain_sum, spi), ("spei", balance_sum, spei)):
                     data = totals.loc[index].to_numpy()
-                    result = func(data)
-                    enough = np.count_nonzero(~np.isnan(data)) >= MIN_VALUES
+                    result = func(data, reference)
+                    fit = data if reference is None else data[reference]
+                    enough = np.count_nonzero(~np.isnan(fit)) >= MIN_VALUES
                     if kind == "spi":
-                        enough = enough and np.count_nonzero(data > 0) >= MIN_VALUES
+                        enough = enough and np.count_nonzero(fit > 0) >= MIN_VALUES
                     if enough and np.isnan(result).all():
                         failed += 1
                     out.loc[index, f"{kind}_{n}"] = result

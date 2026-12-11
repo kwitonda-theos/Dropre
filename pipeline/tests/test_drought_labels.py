@@ -156,6 +156,54 @@ def test_standardized_table_leaves_first_months_empty() -> None:
     assert table["spi_1"].notna().all() and table["spei_3"].iloc[2:].notna().all()
 
 
+@pytest.mark.parametrize("func", [dl.spi, dl.spei])
+def test_fit_ignores_values_outside_reference(func) -> None:
+    values = np.random.default_rng(11).gamma(2.0, 50.0, size=30)
+    reference = np.ones(30, dtype=bool)
+    reference[-5:] = False
+    base = func(values, reference)
+    changed = values.copy()
+    changed[-5:] = [1.0, 900.0, 5.0, 700.0, 2.0]
+    result = func(changed, reference)
+    np.testing.assert_allclose(result[:-5], base[:-5])
+    assert np.isfinite(result[-5:]).all()  # non-reference values still get an index
+
+
+@pytest.mark.parametrize("func", [dl.spi, dl.spei])
+def test_fit_default_equals_all_reference(func) -> None:
+    values = np.random.default_rng(12).gamma(2.0, 50.0, size=30)
+    values[3] = np.nan
+    np.testing.assert_array_equal(func(values), func(values, np.ones(30, dtype=bool)))
+
+
+def test_spi_needs_ten_reference_values() -> None:
+    values = np.random.default_rng(13).gamma(2.0, 50.0, size=30)
+    reference = np.zeros(30, dtype=bool)
+    reference[:9] = True
+    assert np.isnan(dl.spi(values, reference)).all()
+
+
+def test_standardized_table_reference_years() -> None:
+    years = range(1990, 2008)
+    rain = rain_table(["A"], years)
+    rain["rain_mm"] = np.random.default_rng(5).gamma(2.0, 50.0, size=len(rain))
+    merged, _ = dl.merge_climate(rain, era5_table(["A"], years))
+    merged["pet_mm"] = 80.0
+    full, _ = dl.standardized_table(merged)
+    assert full.equals(dl.standardized_table(merged, set(years))[0])
+
+    reference = set(range(1990, 2005))
+    base, failed = dl.standardized_table(merged, reference)
+    assert failed == 0
+    perturbed = merged.copy()
+    late = perturbed["year"] >= 2006  # outside the reference years and the 12-month window of 2005
+    perturbed.loc[late, "rain_mm"] *= 3
+    result, _ = dl.standardized_table(perturbed, reference)
+    early = result["year"] <= 2005
+    pd.testing.assert_frame_equal(result[early], base[early])
+    assert not result[~early].equals(base[~early])
+
+
 def test_standardized_table_rejects_missing_month() -> None:
     merged, _ = dl.merge_climate(rain_table(["A"], range(2000, 2002)), era5_table(["A"], range(2000, 2002)))
     merged["pet_mm"] = 80.0

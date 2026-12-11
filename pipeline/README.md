@@ -75,10 +75,42 @@ a spelling or year-range difference).
   district's latitude (midpoint of its boundary), with FAO-56 day length.
 - Values are clipped to [-3.09, 3.09].
 
-**Leakage warning for the models:** because the fits use all years, the monthly
-SPI/SPEI values carry information from test years. That is fine for labels, but
-before using them as model inputs (feature 9), refit within the training years
-or show that it makes no difference.
+**Reference years:** these files fit on all years, so the monthly SPI/SPEI carry
+information from every year. That is fine for labels. Model inputs come from
+`features.py`, which refits on the reference (training) years it is given.
+
+## Features
+
+```sh
+python -m dropre_pipeline.features
+```
+
+Reads `data/processed/climate_district_monthly.csv` and
+`data/processed/climate_indices.csv` and writes
+`data/features/features_season.csv` (gitignored; each run rewrites it). It has
+one row per district, season, year and feature:
+`district, season, year, issue_date, feature_name, value, known_at`.
+
+- **Issue dates:** Season A on 31 August, Season B on the last day of February,
+  of the year of the rains.
+- **Availability rule:** a month's value is known on its last day plus a
+  publication lag. The lags are 30 days for the district climate table, 15 for
+  ONI and 193 for DMI (`LAG_DAYS` in `features.py`, with the evidence). Each
+  feature uses the latest month known by the issue date: for climate, July for
+  Season A and December for Season B. Every row has `known_at <= issue_date`,
+  and the command fails otherwise.
+- **Features:** `oni_latest`, `oni_change_3m`, `dmi_latest`, `dmi_change_3m`
+  (value 3 months earlier subtracted), district `spi_1`, `spi_3`, `spei_3`,
+  `soil_l2_anomaly` (z-score of `soil_m3_l2` for the calendar month), and
+  `prev_season_spi` / `prev_season_spei` (Season B of the same year for Season
+  A; Season A of the year before for Season B). Missing inputs give an empty value.
+- **Reference years:** SPI/SPEI fits and the soil anomaly use only the reference
+  years passed to `build_features()`. The command uses all years, so the file is
+  for inspection and final training. Evaluation must call
+  `build_features(climate, indices, reference_years=train_years)` for each fold.
+- Rows exist only where the climate table holds the latest known month. With
+  climate data to December 2025, the last rows are Season A 2025 and Season B
+  2026 (no label yet).
 
 ## Label checks
 
