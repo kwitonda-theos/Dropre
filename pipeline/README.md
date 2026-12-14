@@ -114,17 +114,10 @@ one row per district, season, year and feature:
 
 ## Baselines
 
-```sh
-python -m dropre_pipeline.baselines
-```
-
-Reads `data/processed/climate_district_monthly.csv`,
-`data/processed/climate_indices.csv` and `data/processed/drought_labels_season.csv`,
-and writes `data/features/baseline_predictions_loyo.csv` (gitignored; each run
-rewrites it). It takes about two minutes.
-
-Three reference forecasts that later models must beat, each for two targets,
-`moderate` (`drought_moderate_or_worse`) and `severe` (`drought_severe_or_worse`):
+`dropre_pipeline/baselines.py` holds three reference forecasts that later models
+must beat, each for two targets, `moderate` (`drought_moderate_or_worse`) and
+`severe` (`drought_severe_or_worse`). They are scored by the evaluation command
+below.
 
 - `historical_rate`: share of training years with the target true, per district
   and season (plain frequency, so 0 for a district with no training events).
@@ -138,17 +131,51 @@ Both regressions use median imputation, standard scaling and scikit-learn's
 default `LogisticRegression` (L2, `C=1.0`), so a row with missing inputs still
 gets a probability.
 
-**Leave one year out:** for each labelled year, features are rebuilt with
-`build_features(..., reference_years=other years)`, every baseline is fitted on
-the other years, and the held-out year is predicted. The output has one row per
-`district, season, year, target, baseline` with `probability` (out-of-sample) and
-`observed` (0/1). A (district, season, year) needs both a label and a feature row,
-so Season B 1981 is absent (its latest known climate month, December 1980,
-predates the data). The command prints the mean Brier score per season, target
-and baseline; skill scores and reliability belong to the testing framework.
+## Evaluation
+
+```sh
+python -m dropre_pipeline.evaluation
+```
+
+Reads `data/processed/climate_district_monthly.csv`,
+`data/processed/climate_indices.csv` and `data/processed/drought_labels_season.csv`,
+scores the baselines and writes (each run rewrites both; about 25 seconds):
+
+| File | In git | Holds |
+|---|---|---|
+| `data/evaluation/evaluation_results.json` | Yes | scores per model, season and target |
+| `data/features/predictions_blocked.csv` | No | out-of-sample probabilities: `district, season, year, target, model, probability, observed` |
+
+**Splits:** the labelled years are cut into consecutive 5-year blocks from the
+first labelled year (1981-85, ..., 2021-25). Each fold holds out one block, all
+districts together, rebuilds the features with
+`build_features(..., reference_years=other years)` and fits on the other years.
+`cross_validate(climate, indices, labels, predict, folds)` takes any predictor
+`predict(table, train_years, test_years)`; a model that tunes must do so inside
+the training rows it is given. A (district, season, year) needs both a label and
+a feature row, so Season B 1981 is absent (its latest known climate month,
+December 1980, predates the data).
+
+**Scores** (`results` in the JSON), per model, season and target, at three
+`scope`s: `overall`, `district` and `decade` (1980 = 1981-89):
+
+- `brier`: mean of (probability - observed)^2.
+- `brier_skill_score`: 1 - brier / brier of `historical_rate` on the same rows;
+  null when that reference Brier is 0. Above 0 means better than the historical rate.
+- `n`, `n_events`, `base_rate`, `test_years`.
+- Overall rows only: `reliability_bins` (10 equal-width bins, empty ones left out:
+  `count`, `mean_forecast`, `observed_frequency`), `average_precision` and
+  `pr_curve` (highest precision at recall >= 0.00, 0.05, ..., 1.00).
+- `hits`, `misses`, `false_alarms`, `correct_negatives` are null until risk tiers
+  exist.
+
+The JSON has no timestamps and floats are rounded to 4 decimals, so rerunning on
+the same data gives an identical file.
 
 **Known limitation:** the labels come from `drought_labels_season.csv`, whose SPI
 is fitted on all years, so a held-out year's label threshold includes that year.
+They are kept as fixed truth: refitting them per fold would change the truth
+between folds and make models incomparable.
 
 ## Label checks
 

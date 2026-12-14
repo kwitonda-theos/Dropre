@@ -25,7 +25,7 @@ Start with your first real slice of functionality.
 - [x] 8. Label checks: compare labels with reported drought events and district yield shortfalls from the survey.
 - [x] 9. Features: build leak-free inputs dated before each season's issue date.
 - [x] 10. Baselines: historical rate, persistence and logistic regression.
-- [ ] 11. Testing framework: year-blocked splits with Brier skill score, reliability diagrams and precision-recall.
+- [x] 11. Testing framework: year-blocked splits with Brier skill score, reliability diagrams and precision-recall.
 - [ ] 12. Random Forest: first model, tuned only inside the training years.
 - [ ] 13. XGBoost: second model, compared against the Random Forest and the baselines.
 - [ ] 14. Calibration and tiers: calibrate probabilities and assign risk tiers using provisional thresholds kept in a settings file.

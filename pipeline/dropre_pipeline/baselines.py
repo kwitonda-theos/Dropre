@@ -1,17 +1,9 @@
 """Baseline drought forecasts: historical rate, persistence and logistic regression.
 
 Every baseline fits on training years only and predicts held-out years, for two
-targets (moderate-or-worse and severe-or-worse drought). The command scores them
-leave-one-year-out: for each labelled year the features are rebuilt with the
-other years as reference years, the baselines are fitted on those years, and the
-held-out year is predicted. Writes the out-of-sample probabilities to
-`data/features/baseline_predictions_loyo.csv`.
-
-Run from `pipeline/`:  python -m dropre_pipeline.baselines
+targets (moderate-or-worse and severe-or-worse drought). `evaluation.py` runs
+them through the year-blocked cross-validation.
 """
-
-import sys
-import time
 
 import numpy as np
 import pandas as pd
@@ -20,13 +12,10 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from dropre_pipeline.drought_labels import CLIMATE_OUT, LABELS_OUT, _write_csv
-from dropre_pipeline.features import FEATURE_NAMES, build_features
-from dropre_pipeline.paths import CLIMATE_INDICES_FILE, FEATURES_DIR
+from dropre_pipeline.features import FEATURE_NAMES
 
-PREDICTIONS_OUT = FEATURES_DIR / "baseline_predictions_loyo.csv"
 KEYS = ["district", "season", "year"]
-OUTPUT_COLUMNS = KEYS + ["target", "baseline", "probability", "observed"]
+OUTPUT_COLUMNS = KEYS + ["target", "model", "probability", "observed"]
 
 # Target name -> label column in drought_labels_season.csv.
 TARGETS: dict[str, str] = {
@@ -114,68 +103,10 @@ def predict_baselines(table: pd.DataFrame, train_years: set[int], test_years: se
             for baseline in BASELINES:
                 frame = scored[KEYS].copy()
                 frame["target"] = target
-                frame["baseline"] = baseline
+                frame["model"] = baseline
                 frame["probability"] = predictions[baseline]
                 frame["observed"] = scored[label].astype(int).to_numpy()
                 frames.append(frame)
     if not frames:
         return pd.DataFrame(columns=OUTPUT_COLUMNS)
     return pd.concat(frames, ignore_index=True)[OUTPUT_COLUMNS]
-
-
-def leave_one_year_out(
-    climate: pd.DataFrame, indices: pd.DataFrame, labels: pd.DataFrame
-) -> pd.DataFrame:
-    """Out-of-sample baseline probabilities for every labelled year.
-
-    For each year, features are rebuilt with the other labelled years as reference
-    years, and the baselines are fitted on those years only.
-    """
-    labelled = labels[labels[list(TARGETS.values())].notna().any(axis=1)]
-    years = sorted(int(y) for y in labelled["year"].unique())
-    frames = []
-    for year in years:
-        train_years = set(years) - {year}
-        features = build_features(climate, indices, reference_years=train_years)
-        table = model_table(features, labels)
-        frames.append(predict_baselines(table, train_years, {year}))
-    out = pd.concat(frames, ignore_index=True)
-    return out.sort_values(["season", "target", "baseline", "district", "year"], ignore_index=True)
-
-
-def brier_summary(predictions: pd.DataFrame) -> pd.DataFrame:
-    """Mean Brier score per season, target and baseline."""
-    error = (predictions["probability"] - predictions["observed"]) ** 2
-    return (
-        predictions.assign(brier=error)
-        .groupby(["season", "target", "baseline"])["brier"]
-        .agg(["mean", "count"])
-        .reset_index()
-    )
-
-
-# ---------- command ----------
-
-
-def main() -> int:
-    start = time.monotonic()
-    try:
-        climate = pd.read_csv(CLIMATE_OUT)
-        indices = pd.read_csv(CLIMATE_INDICES_FILE, parse_dates=["month"])
-        labels = read_labels(LABELS_OUT)
-        predictions = leave_one_year_out(climate, indices, labels)
-        _write_csv(predictions, PREDICTIONS_OUT)
-    except (OSError, ValueError, KeyError) as error:
-        print(f"baselines: failed: {error}", file=sys.stderr)
-        return 1
-
-    print(f"Wrote {len(predictions)} rows to {PREDICTIONS_OUT}")
-    print("Leave-one-year-out mean Brier score (lower is better):")
-    for row in brier_summary(predictions).itertuples(index=False):
-        print(f"  Season {row.season}  {row.target:<8}  {row.baseline:<15}  {row.mean:.4f}  (n={row.count})")
-    print(f"Took {time.monotonic() - start:.0f} s")
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

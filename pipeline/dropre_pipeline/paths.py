@@ -13,6 +13,9 @@ MODELS_DIR = REPO_ROOT / "models"
 # Forecasts archived exactly as issued: tracked in git.
 FORECASTS_DIR = REPO_ROOT / "data" / "forecasts"
 
+# Cross-validated evaluation results, written by evaluation.py: tracked in git.
+EVALUATION_DIR = REPO_ROOT / "data" / "evaluation"
+
 # District climate tables from the rainfall and ERA5-Land steps, plus drought
 # labels: tracked in git.
 PROCESSED_DIR = REPO_ROOT / "data" / "processed"

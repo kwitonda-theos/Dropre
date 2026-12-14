@@ -24,7 +24,7 @@ def table(seed: int = 0, districts: tuple[str, ...] = ("Bugesera", "Kayonza"), y
 
 def predictions_for(df: pd.DataFrame, baseline: str, target: str = "moderate", season: str | None = None) -> pd.Series:
     out = bl.predict_baselines(df, set(range(1990, 2005)), set(range(2005, 2010)))
-    out = out[(out["baseline"] == baseline) & (out["target"] == target)]
+    out = out[(out["model"] == baseline) & (out["target"] == target)]
     if season is not None:
         out = out[out["season"] == season]
     return out.set_index(bl.KEYS)["probability"]
@@ -162,81 +162,3 @@ def test_test_rows_with_empty_label_are_left_out() -> None:
     moderate_a = out[(out["target"] == "moderate") & (out["season"] == "A")]
     assert moderate_a.empty
     assert len(out[(out["target"] == "severe") & (out["season"] == "A")]) == 2 * 3
-
-
-# ---------- leave one year out ----------
-
-
-def climate_table(districts: list[str], years: range, seed: int = 0) -> pd.DataFrame:
-    rng = np.random.default_rng(seed)
-    rows = [(d, y, m) for d in districts for y in years for m in range(1, 13)]
-    df = pd.DataFrame(rows, columns=["district", "year", "month"])
-    df["rain_mm"] = rng.gamma(2.0, 50.0, size=len(df))
-    df["pet_mm"] = rng.normal(80.0, 5.0, size=len(df))
-    df["soil_m3_l2"] = rng.normal(0.35, 0.03, size=len(df))
-    return df
-
-
-def index_table(first: int, last: int, seed: int = 1) -> pd.DataFrame:
-    rng = np.random.default_rng(seed)
-    months = pd.date_range(f"{first}-01-01", f"{last}-12-01", freq="MS")
-    frames = [
-        pd.DataFrame({"index_name": name, "month": months, "value": rng.normal(0, 1, size=len(months))})
-        for name in (ft.ONI, ft.DMI)
-    ]
-    return pd.concat(frames, ignore_index=True)
-
-
-def test_leave_one_year_out_predicts_every_labelled_row_from_other_years(monkeypatch) -> None:
-    districts = ["Bugesera", "Kayonza"]
-    years = range(1990, 2004)
-    climate = climate_table(districts, years)
-    indices = index_table(1989, 2004)
-    labelled_years = range(1991, 2004)
-    rng = np.random.default_rng(3)
-    labels = pd.DataFrame(
-        [(d, s, y) for d in districts for s in ("A", "B") for y in labelled_years], columns=bl.KEYS
-    )
-    labels[MODERATE] = pd.array(rng.random(len(labels)) < 0.4, dtype="boolean")
-    labels[SEVERE] = pd.array(rng.random(len(labels)) < 0.3, dtype="boolean")
-
-    calls: list[set[int]] = []
-    real_build = bl.build_features
-
-    def recording_build(climate, indices, reference_years):
-        calls.append(set(reference_years))
-        return real_build(climate, indices, reference_years)
-
-    monkeypatch.setattr(bl, "build_features", recording_build)
-    out = bl.leave_one_year_out(climate, indices, labels)
-
-    assert calls == [set(labelled_years) - {y} for y in labelled_years]
-    assert len(out) == len(labels) * len(bl.TARGETS) * len(bl.BASELINES)
-    assert not out.duplicated(bl.KEYS + ["target", "baseline"]).any()
-    assert out["probability"].between(0, 1).all()
-
-    # The held-out year's prediction equals a fit on features built without that year.
-    year = 1995
-    train_years = set(labelled_years) - {year}
-    table_ = bl.model_table(real_build(climate, indices, train_years), labels)
-    expected = bl.predict_baselines(table_, train_years, {year})
-    got = out[out["year"] == year]
-    key = bl.KEYS + ["target", "baseline"]
-    pd.testing.assert_frame_equal(
-        got.sort_values(key, ignore_index=True), expected.sort_values(key, ignore_index=True)
-    )
-
-
-def test_brier_summary() -> None:
-    predictions = pd.DataFrame(
-        {
-            "season": ["A", "A"],
-            "target": ["moderate", "moderate"],
-            "baseline": ["logistic", "logistic"],
-            "probability": [0.2, 0.6],
-            "observed": [0, 1],
-        }
-    )
-    summary = bl.brier_summary(predictions)
-    assert summary.loc[0, "mean"] == pytest.approx((0.04 + 0.16) / 2)
-    assert summary.loc[0, "count"] == 2
