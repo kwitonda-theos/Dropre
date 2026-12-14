@@ -112,6 +112,44 @@ one row per district, season, year and feature:
   climate data to December 2025, the last rows are Season A 2025 and Season B
   2026 (no label yet).
 
+## Baselines
+
+```sh
+python -m dropre_pipeline.baselines
+```
+
+Reads `data/processed/climate_district_monthly.csv`,
+`data/processed/climate_indices.csv` and `data/processed/drought_labels_season.csv`,
+and writes `data/features/baseline_predictions_loyo.csv` (gitignored; each run
+rewrites it). It takes about two minutes.
+
+Three reference forecasts that later models must beat, each for two targets,
+`moderate` (`drought_moderate_or_worse`) and `severe` (`drought_severe_or_worse`):
+
+- `historical_rate`: share of training years with the target true, per district
+  and season (plain frequency, so 0 for a district with no training events).
+- `persistence`: logistic regression on `prev_season_spi` alone, per season,
+  pooled over districts.
+- `logistic`: logistic regression per season, pooled over districts, on
+  `oni_latest`, `oni_change_3m`, `dmi_latest`, `dmi_change_3m`, `spi_1`, `spi_3`,
+  `soil_l2_anomaly`, `prev_season_spi` (the SPEI near-duplicates are left out).
+
+Both regressions use median imputation, standard scaling and scikit-learn's
+default `LogisticRegression` (L2, `C=1.0`), so a row with missing inputs still
+gets a probability.
+
+**Leave one year out:** for each labelled year, features are rebuilt with
+`build_features(..., reference_years=other years)`, every baseline is fitted on
+the other years, and the held-out year is predicted. The output has one row per
+`district, season, year, target, baseline` with `probability` (out-of-sample) and
+`observed` (0/1). A (district, season, year) needs both a label and a feature row,
+so Season B 1981 is absent (its latest known climate month, December 1980,
+predates the data). The command prints the mean Brier score per season, target
+and baseline; skill scores and reliability belong to the testing framework.
+
+**Known limitation:** the labels come from `drought_labels_season.csv`, whose SPI
+is fitted on all years, so a held-out year's label threshold includes that year.
+
 ## Label checks
 
 ```sh

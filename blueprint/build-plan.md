@@ -24,7 +24,7 @@ Start with your first real slice of functionality.
 - [x] 7. Drought labels: merge the district climate tables, compute monthly SPI and SPEI (1, 3, 4, 6 and 12 months), and label Season A (Sep-Dec) and Season B (Mar-May) droughts per district (moderate SPI <= -1, severe <= -1.5).
 - [x] 8. Label checks: compare labels with reported drought events and district yield shortfalls from the survey.
 - [x] 9. Features: build leak-free inputs dated before each season's issue date.
-- [ ] 10. Baselines: historical rate, persistence and logistic regression.
+- [x] 10. Baselines: historical rate, persistence and logistic regression.
 - [ ] 11. Testing framework: year-blocked splits with Brier skill score, reliability diagrams and precision-recall.
 - [ ] 12. Random Forest: first model, tuned only inside the training years.
 - [ ] 13. XGBoost: second model, compared against the Random Forest and the baselines.
