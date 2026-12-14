@@ -131,6 +131,27 @@ Both regressions use median imputation, standard scaling and scikit-learn's
 default `LogisticRegression` (L2, `C=1.0`), so a row with missing inputs still
 gets a probability.
 
+## Random Forest
+
+`dropre_pipeline/random_forest.py` holds the first real model, scored by the
+evaluation command below as `random_forest`, for the same two targets.
+
+- One scikit-learn `RandomForestClassifier` per season and target, pooled over
+  districts, on all ten features (missing values handled natively),
+  `n_estimators=300`, `random_state=0`.
+- **Tuning inside the training years only:** for each outer fold a grid search
+  (`min_samples_leaf` 50, 100 or 200 × `max_depth` 3, 5 or none, with `max_features` `sqrt`) is scored by
+  Brier score on inner folds that are 5-year blocks of the training years (8
+  when one outer block is held out). The best candidate is refit on all the
+  training years, then predicts the held-out block, which tuning never sees.
+- **Inner-fold reference years:** the inner folds reuse the outer fold's
+  features, whose SPI/soil reference period is all the outer training years, so
+  an inner validation year sits inside its own reference period. That affects
+  only which candidate is chosen, never the held-out block.
+- The district is not an input; SPI is already standardized per district.
+- The chosen hyperparameters are not saved. No model file is written: the
+  forecast job (#17) trains the final model.
+
 ## Evaluation
 
 ```sh
@@ -139,7 +160,7 @@ python -m dropre_pipeline.evaluation
 
 Reads `data/processed/climate_district_monthly.csv`,
 `data/processed/climate_indices.csv` and `data/processed/drought_labels_season.csv`,
-scores the baselines and writes (each run rewrites both; about 25 seconds):
+scores the baselines and the Random Forest and writes (each run rewrites both; about 20 minutes on an 8-core machine, almost all of it the Random Forest tuning):
 
 | File | In git | Holds |
 |---|---|---|

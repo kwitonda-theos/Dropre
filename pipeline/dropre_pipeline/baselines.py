@@ -2,8 +2,11 @@
 
 Every baseline fits on training years only and predicts held-out years, for two
 targets (moderate-or-worse and severe-or-worse drought). `evaluation.py` runs
-them through the year-blocked cross-validation.
+them through the year-blocked cross-validation. This module also holds the
+inputs every model shares: the model table, the targets and the year blocks.
 """
+
+from collections.abc import Iterable
 
 import numpy as np
 import pandas as pd
@@ -35,6 +38,8 @@ LOGISTIC_FEATURES = [
     "prev_season_spi",
 ]
 BASELINES = ("historical_rate", "persistence", "logistic")
+# Years held out together in cross-validation, and in tuning inside training years.
+BLOCK_YEARS = 5
 
 
 # ---------- inputs ----------
@@ -54,6 +59,15 @@ def model_table(features: pd.DataFrame, labels: pd.DataFrame) -> pd.DataFrame:
 
 def read_labels(path) -> pd.DataFrame:
     return pd.read_csv(path, dtype={column: "boolean" for column in TARGETS.values()})
+
+
+def year_blocks(years: Iterable[int], size: int = BLOCK_YEARS) -> list[list[int]]:
+    """Consecutive blocks of `size` calendar years, counted from the first year."""
+    years = sorted(set(int(y) for y in years))
+    blocks: dict[int, list[int]] = {}
+    for year in years:
+        blocks.setdefault((year - years[0]) // size, []).append(year)
+    return [blocks[key] for key in sorted(blocks)]
 
 
 # ---------- baselines ----------

@@ -4,7 +4,8 @@ The labelled years are cut into consecutive 5-year blocks. Each fold holds out
 one block (all districts together), rebuilds the features with the other years
 as reference years, and asks a predictor for probabilities on the held-out
 block. Scores are the Brier score, the Brier skill score against the
-historical-rate baseline, reliability bins and precision-recall.
+historical-rate baseline, reliability bins and precision-recall. The command
+scores the baselines and the Random Forest.
 
 Writes `data/evaluation/evaluation_results.json` (tracked) and
 `data/features/predictions_blocked.csv` (gitignored).
@@ -17,23 +18,31 @@ import os
 import sys
 import tempfile
 import time
-from collections.abc import Callable, Iterable
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from sklearn.metrics import average_precision_score, precision_recall_curve
 
-from dropre_pipeline.baselines import KEYS, TARGETS, model_table, predict_baselines, read_labels
+from dropre_pipeline.baselines import (
+    BLOCK_YEARS,
+    KEYS,
+    TARGETS,
+    model_table,
+    predict_baselines,
+    read_labels,
+    year_blocks,
+)
 from dropre_pipeline.drought_labels import CLIMATE_OUT, LABELS_OUT, _write_csv
 from dropre_pipeline.features import build_features
 from dropre_pipeline.paths import CLIMATE_INDICES_FILE, EVALUATION_DIR, FEATURES_DIR
+from dropre_pipeline.random_forest import predict_random_forest
 
 RESULTS_OUT = EVALUATION_DIR / "evaluation_results.json"
 PREDICTIONS_OUT = FEATURES_DIR / "predictions_blocked.csv"
 STALE_PREDICTIONS = FEATURES_DIR / "baseline_predictions_loyo.csv"  # written by feature 10
 
-BLOCK_YEARS = 5
 REFERENCE_MODEL = "historical_rate"
 RELIABILITY_BINS = 10
 RECALL_GRID = np.round(np.arange(21) * 0.05, 2)
@@ -51,15 +60,6 @@ def labelled_years(labels: pd.DataFrame) -> list[int]:
     """Years with at least one non-empty label."""
     labelled = labels[labels[list(TARGETS.values())].notna().any(axis=1)]
     return sorted(int(y) for y in labelled["year"].unique())
-
-
-def year_blocks(years: Iterable[int], size: int = BLOCK_YEARS) -> list[list[int]]:
-    """Consecutive blocks of `size` calendar years, counted from the first year."""
-    years = sorted(set(int(y) for y in years))
-    blocks: dict[int, list[int]] = {}
-    for year in years:
-        blocks.setdefault((year - years[0]) // size, []).append(year)
-    return [blocks[key] for key in sorted(blocks)]
 
 
 def cross_validate(
@@ -192,6 +192,17 @@ def score(predictions: pd.DataFrame) -> list[dict]:
 # ---------- command ----------
 
 
+def predict_all_models(table: pd.DataFrame, train_years: set[int], test_years: set[int]) -> pd.DataFrame:
+    """The baselines and the Random Forest, fitted on `train_years` and predicting `test_years`."""
+    return pd.concat(
+        [
+            predict_baselines(table, train_years, test_years),
+            predict_random_forest(table, train_years, test_years),
+        ],
+        ignore_index=True,
+    )
+
+
 def _write_json(data: dict, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
@@ -212,7 +223,7 @@ def main() -> int:
         indices = pd.read_csv(CLIMATE_INDICES_FILE, parse_dates=["month"])
         labels = read_labels(LABELS_OUT)
         folds = year_blocks(labelled_years(labels))
-        predictions = cross_validate(climate, indices, labels, predict_baselines, folds)
+        predictions = cross_validate(climate, indices, labels, predict_all_models, folds)
         results = score(predictions)
         _write_csv(predictions, PREDICTIONS_OUT)
         _write_json(
