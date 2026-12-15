@@ -27,8 +27,8 @@ Start with your first real slice of functionality.
 - [x] 10. Baselines: historical rate, persistence and logistic regression.
 - [x] 11. Testing framework: year-blocked splits with Brier skill score, reliability diagrams and precision-recall.
 - [x] 12. Random Forest: first model, tuned only inside the training years.
-- [ ] 13. XGBoost: second model, compared against the Random Forest and the baselines.
-- [ ] 14. Calibration and tiers: calibrate probabilities and assign risk tiers using provisional thresholds kept in a settings file.
+- [x] 13. XGBoost: second model, compared against the Random Forest and the baselines.
+- [ ] 14. Calibration and tiers: calibrate the Random Forest's probabilities (it beat XGBoost on all four season/target scores in #13; where it shows no skill over the historical rate, as in Season B, show the historical rate) and assign risk tiers using provisional thresholds kept in a settings file.
 - [ ] 15. Rainfall validation: compare CHIRPS v3 with Meteo Rwanda stations once the data arrives.
 - [ ] 16. Vulnerability layer: combine risk atlas susceptibility, irrigation and main crops, shown separately from the forecast.
 - [ ] 17. Prediction pipeline: a scheduled job that writes predictions to a file and archives each forecast as issued.

@@ -5,7 +5,7 @@ one block (all districts together), rebuilds the features with the other years
 as reference years, and asks a predictor for probabilities on the held-out
 block. Scores are the Brier score, the Brier skill score against the
 historical-rate baseline, reliability bins and precision-recall. The command
-scores the baselines and the Random Forest.
+scores the baselines, the Random Forest and XGBoost on the same rows.
 
 Writes `data/evaluation/evaluation_results.json` (tracked) and
 `data/features/predictions_blocked.csv` (gitignored).
@@ -38,6 +38,7 @@ from dropre_pipeline.drought_labels import CLIMATE_OUT, LABELS_OUT, _write_csv
 from dropre_pipeline.features import build_features
 from dropre_pipeline.paths import CLIMATE_INDICES_FILE, EVALUATION_DIR, FEATURES_DIR
 from dropre_pipeline.random_forest import predict_random_forest
+from dropre_pipeline.xgboost_model import predict_xgboost
 
 RESULTS_OUT = EVALUATION_DIR / "evaluation_results.json"
 PREDICTIONS_OUT = FEATURES_DIR / "predictions_blocked.csv"
@@ -193,11 +194,12 @@ def score(predictions: pd.DataFrame) -> list[dict]:
 
 
 def predict_all_models(table: pd.DataFrame, train_years: set[int], test_years: set[int]) -> pd.DataFrame:
-    """The baselines and the Random Forest, fitted on `train_years` and predicting `test_years`."""
+    """The baselines, the Random Forest and XGBoost, fitted on `train_years` and predicting `test_years`."""
     return pd.concat(
         [
             predict_baselines(table, train_years, test_years),
             predict_random_forest(table, train_years, test_years),
+            predict_xgboost(table, train_years, test_years),
         ],
         ignore_index=True,
     )

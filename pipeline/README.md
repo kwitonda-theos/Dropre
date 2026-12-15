@@ -152,6 +152,25 @@ evaluation command below as `random_forest`, for the same two targets.
 - The chosen hyperparameters are not saved. No model file is written: the
   forecast job (#17) trains the final model.
 
+## XGBoost
+
+`dropre_pipeline/xgboost_model.py` holds the second model, scored by the
+evaluation command below as `xgboost`, for the same two targets, so it can be
+compared with the Random Forest and the baselines on the same rows. The module
+is not called `xgboost.py`, which would shadow the library.
+
+- One `xgboost.XGBClassifier` per season and target, pooled over districts, on
+  all ten features (missing values handled natively): `binary:logistic`, `hist`
+  trees, 200 rounds at learning rate 0.05, `subsample` and `colsample_bytree`
+  0.8, `random_state=0`.
+- **Tuning inside the training years only:** the same scheme as the Random
+  Forest, with the same inner folds (`random_forest.inner_splits`) and Brier
+  scoring. The grid is `max_depth` 1, 2 or 3 × `min_child_weight` 10 or 50.
+  These are shallow, heavily regularized trees, because there are only about 45
+  independent years per season.
+- The inner-fold reference-year note, no district input, and no saved
+  hyperparameters or model file all apply as for the Random Forest.
+
 ## Evaluation
 
 ```sh
@@ -160,7 +179,9 @@ python -m dropre_pipeline.evaluation
 
 Reads `data/processed/climate_district_monthly.csv`,
 `data/processed/climate_indices.csv` and `data/processed/drought_labels_season.csv`,
-scores the baselines and the Random Forest and writes (each run rewrites both; about 20 minutes on an 8-core machine, almost all of it the Random Forest tuning):
+scores the baselines, the Random Forest and XGBoost and writes the files below.
+Each run rewrites both. A run takes about 13-20 minutes on an 8-core machine,
+almost all of it the Random Forest tuning.
 
 | File | In git | Holds |
 |---|---|---|
@@ -192,6 +213,22 @@ December 1980, predates the data).
 
 The JSON has no timestamps and floats are rounded to 4 decimals, so rerunning on
 the same data gives an identical file.
+
+**Model comparison** (overall, out of sample, from the feature 13 run). Each cell
+gives the Brier score, then the Brier skill score against the historical rate.
+Every model is scored on the same rows, so the Brier scores compare directly:
+
+| Model | A moderate | A severe | B moderate | B severe |
+|---|---|---|---|---|
+| historical_rate | 0.1200 / 0 | 0.0686 / 0 | 0.1372 / 0 | 0.0796 / 0 |
+| persistence | 0.1143 / +0.048 | 0.0663 / +0.034 | 0.1353 / +0.014 | 0.0784 / +0.015 |
+| logistic | 0.1408 / -0.173 | 0.0787 / -0.147 | 0.1452 / -0.058 | 0.0816 / -0.026 |
+| random_forest | 0.1166 / +0.029 | 0.0661 / +0.036 | 0.1389 / -0.012 | 0.0798 / -0.003 |
+| xgboost | 0.1193 / +0.006 | 0.0672 / +0.020 | 0.1530 / -0.115 | 0.0838 / -0.054 |
+
+The Random Forest beats XGBoost on all four. Neither tree model beats
+persistence except the forest on Season A severe. In Season B, no model is
+clearly better than the historical rate.
 
 **Known limitation:** the labels come from `drought_labels_season.csv`, whose SPI
 is fitted on all years, so a held-out year's label threshold includes that year.
