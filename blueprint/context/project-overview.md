@@ -34,7 +34,7 @@ Farmers are reached indirectly via extension staff and existing SMS channels (34
 
 ## Features
 
-In build-plan order. **Headline:** #18 dashboard map, backed by the calibrated model (#12-#14). #26 is placed between #17 and #18 in build order.
+In build-plan order. **Headline:** #18 dashboard map, backed by the calibrated Random Forest (#12-#14). #26 is placed between #17 and #18 in build order.
 
 **Data foundation**
 1. **Project setup** - remove `ml-service/` and Postgres from the scaffold; add raw-data, features, models and forecasts folders; pinned pipeline requirements.
@@ -50,8 +50,8 @@ In build-plan order. **Headline:** #18 dashboard map, backed by the calibrated m
 10. **Baselines** - historical rate, persistence, logistic regression.
 11. **Testing framework** - year-blocked splits; Brier skill score, reliability diagrams, precision-recall.
 12. **Random Forest** - first model, tuned only inside training years.
-13. **XGBoost** - compared against RF and baselines.
-14. **Calibration and tiers** - calibrated probabilities; tiers from provisional thresholds in a settings file.
+13. **XGBoost** - compared against RF and baselines; scored below RF on all four season/target scores.
+14. **Calibration and tiers** - calibrate the Random Forest (chosen over XGBoost in #13); where it has no skill over the historical rate (as in Season B), show the historical rate; tiers from provisional thresholds in a settings file.
 15. **Rainfall validation** - CHIRPS v3 vs Meteo Rwanda stations once data arrives.
 16. **Vulnerability layer** - risk-atlas susceptibility, irrigation, main crops; shown separately from the forecast.
 17. **Prediction pipeline** - GitHub Actions cron job writes predictions and commits each forecast as issued.
