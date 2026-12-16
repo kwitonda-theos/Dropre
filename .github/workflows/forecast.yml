@@ -1,0 +1,108 @@
+# Seasonal drought forecast: refresh the climate data, issue the season's
+# forecast and commit both to main. See pipeline/README.md, "Scheduled job".
+name: Seasonal forecast
+
+on:
+  schedule:
+    # 06:00 UTC is 08:00 in Kigali. schedule.py decides whether a forecast is
+    # due, so the 28 February run does nothing in a leap year.
+    - cron: "0 6 31 8 *"     # Season A, issued 31 August
+    - cron: "0 6 28,29 2 *"  # Season B, issued on the last day of February
+  workflow_dispatch:
+    inputs:
+      season:
+        description: "Season to issue; auto uses today's date (then leave year empty)"
+        type: choice
+        options: ["auto", "A", "B"]
+        default: "auto"
+      year:
+        description: "Year of the rains; required with season A or B"
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: forecast
+  cancel-in-progress: false
+
+jobs:
+  forecast:
+    # Forecasts are archived on main only.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pipeline/requirements.txt
+
+      - name: Install pipeline dependencies
+        run: pip install -r requirements.txt
+
+      - name: Decide season and year
+        id: decide
+        env:
+          SEASON: ${{ inputs.season }}
+          YEAR: ${{ inputs.year }}
+        run: |
+          if [ "$SEASON" = "auto" ]; then SEASON=""; fi
+          if [ -n "$SEASON" ] && [ -n "$YEAR" ]; then
+            case "$YEAR" in
+              [0-9][0-9][0-9][0-9]) ;;
+              *) echo "Year must be four digits, for example 2027." >&2; exit 1 ;;
+            esac
+            printf 'season=%s\nyear=%s\n' "$SEASON" "$YEAR" >> "$GITHUB_OUTPUT"
+          elif [ -n "$SEASON" ] || [ -n "$YEAR" ]; then
+            echo "Give season A or B with a year, or season auto with no year." >&2
+            exit 1
+          else
+            python -m dropre_pipeline.schedule >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Refresh climate data
+        if: steps.decide.outputs.season != ''
+        env:
+          CDS_API_URL: ${{ secrets.CDS_API_URL }}
+          CDS_API_KEY: ${{ secrets.CDS_API_KEY }}
+        run: python -m dropre_pipeline.refresh
+
+      # Committed before issuing so the tree is clean and the forecast's
+      # model_version names this data commit, not a -dirty one.
+      - name: Commit refreshed data
+        if: steps.decide.outputs.season != ''
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898799+github-actions[bot]@users.noreply.github.com"
+          git add ../data/processed ../data/raw
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+          else
+            git commit -m "data: scheduled climate data refresh"
+            git push origin HEAD:main
+          fi
+
+      - name: Issue forecast
+        if: steps.decide.outputs.season != ''
+        env:
+          SEASON: ${{ steps.decide.outputs.season }}
+          YEAR: ${{ steps.decide.outputs.year }}
+        run: python -m dropre_pipeline.forecast --season "$SEASON" --year "$YEAR"
+
+      - name: Commit forecast
+        if: steps.decide.outputs.season != ''
+        env:
+          SEASON: ${{ steps.decide.outputs.season }}
+          YEAR: ${{ steps.decide.outputs.year }}
+        run: |
+          git add ../data/forecasts
+          git commit -m "forecast: issue ${YEAR}${SEASON}"
+          git push origin HEAD:main

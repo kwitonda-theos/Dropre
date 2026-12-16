@@ -52,7 +52,7 @@ on disk: only months after the last stored one are downloaded.
    [climate indices](#climate-indices) and [drought labels](#drought-labels).
 
 **Credentials:** `CDS_API_URL` and `CDS_API_KEY` from the environment (the
-17c GitHub Actions secrets); when unset, `cdsapi` reads `~/.cdsapirc`. The key
+[scheduled job](#scheduled-job)'s repository secrets); when unset, `cdsapi` reads `~/.cdsapirc`. The key
 is never printed or written.
 
 **Raw files:** downloads go to `data/raw/chirps3/monthly/` and
@@ -72,9 +72,10 @@ are not rerun.
 months that both sources have, and the drought-label step warns about the
 rest. CHIRPS final data usually lag ERA5-Land by a month or two.
 
-**Committing is manual** until the scheduled job (#17c): review the changed
-`data/processed/` files and manifests, then commit them. A run takes about 10
-minutes, mostly the CHIRPS downloads and the CDS queue.
+**Committing:** the [scheduled job](#scheduled-job) commits the changed
+`data/processed/` files and manifests itself. After a manual local run, review
+them and commit them yourself. A run takes about 10 minutes, mostly the CHIRPS
+downloads and the CDS queue.
 
 ## Climate indices
 
@@ -414,10 +415,66 @@ target), sorted by `target` then `district`:
 command fails with exit code 1 and leaves the file unchanged. An issued
 forecast is never rewritten, amended or deleted by the pipeline.
 
-**Publishing is manual:** the command never runs git. A person reviews and
-commits the file; that is the approval step until the scheduled job (#17c).
+**Publishing:** the command never runs git. The
+[scheduled job](#scheduled-job) commits the file to `main` as issued. After a
+manual local run, a person reviews and commits it.
 
 Training takes about a minute on the full data.
+
+## Scheduled job
+
+`.github/workflows/forecast.yml` issues each season's forecast on GitHub
+Actions and commits it to `main`, so every forecast is archived in git as
+issued.
+
+**When:** at 06:00 UTC (08:00 in Kigali) on 31 August for Season A, and on 28
+and 29 February for Season B. Whether a forecast is due is decided by:
+
+```sh
+python -m dropre_pipeline.schedule [--date YYYY-MM-DD]
+```
+
+It prints `season=<A|B>` and `year=<YYYY>` when the date is an issue date (31
+August, or the last day of February) and nothing otherwise. So the 28 February
+run does nothing in a leap year, and the 29 February run issues. A run with
+nothing due ends successfully without changing anything.
+
+**What it runs, in order:**
+
+1. [Data refresh](#data-refresh) (`python -m dropre_pipeline.refresh`).
+2. Commits the changed `data/processed/` files and `data/raw/` manifests as
+   `data: scheduled climate data refresh`, if anything changed, and pushes.
+   This comes first so the tree is clean when the forecast is issued: its
+   `model_version` is then `random_forest@<sha of this data commit>`, not
+   `-dirty`.
+3. [Issue a forecast](#issue-a-forecast) for the due season and year.
+4. Commits the new file in `data/forecasts/` as `forecast: issue <year><season>`
+   and pushes.
+
+Commits are made by `github-actions[bot]` straight to `main`. The job runs only
+on `main` and never overlaps another run of itself. It never rebases: if `main`
+moved during the run, the push fails, and you rerun it.
+
+**Repository secrets** (Settings -> Secrets and variables -> Actions):
+`CDS_API_URL` (`https://cds.climate.copernicus.eu/api`) and `CDS_API_KEY`. They
+reach only the refresh step.
+
+**Run by hand:** Actions -> Seasonal forecast -> Run workflow. With season
+`auto` and no year, it uses today's date like the schedule. With season `A` or
+`B` and a four-digit year, it refreshes and issues that season now.
+
+**When it fails:** no forecast is committed, but the data commit may already be
+pushed. Fix the cause and run it by hand. A rerun for a season that was already
+issued fails, because the forecast file exists and is never overwritten.
+
+**Known limits:**
+
+- GitHub can delay scheduled runs. A run delayed past the issue date (UTC)
+  finds nothing due; issue it by hand.
+- GitHub disables scheduled workflows in a public repository after 60 days
+  without activity. Re-enable it on the Actions tab before an issue date.
+- CHIRPS can lag. If July's rainfall is not published by 31 August, issuing
+  fails and names the missing month; run it by hand once CHIRPS publishes it.
 
 ## Label checks
 

@@ -31,10 +31,10 @@ Start with your first real slice of functionality.
 - [x] 14. Calibration and tiers: calibrate the Random Forest's probabilities (it beat XGBoost on all four season/target scores in #13; where it shows no skill over the historical rate, as in Season B, show the historical rate) and assign risk tiers using provisional thresholds kept in a settings file.
 - [ ] 15. Rainfall validation: compare CHIRPS v3 with Meteo Rwanda stations once the data arrives.
 - [x] 16. Vulnerability layer: combine risk atlas susceptibility, irrigation and main crops, shown separately from the forecast.
-- [ ] 17. Prediction pipeline: a scheduled job that writes predictions to a file and archives each forecast as issued.
+- [x] 17. Prediction pipeline: a scheduled job that writes predictions to a file and archives each forecast as issued.
   - [x] 17a. Issue a forecast: a command that trains the final model, predicts every district for one season and archives the forecast file, never overwriting an issued one.
   - [x] 17b. Data refresh: download CHIRPS v3, ERA5-Land and the climate indices and rebuild the processed tables up to the latest month.
-  - [ ] 17c. Schedule: a GitHub Actions cron at the end of August and February that runs the refresh, issues the forecast and archives it.
+  - [x] 17c. Schedule: a GitHub Actions cron at the end of August and February that runs the refresh, issues the forecast and archives it.
 - [ ] 26. Forecast API: FastAPI backend serves the archived forecast files, district data and evaluation results to the frontend.
 - [ ] 18. Dashboard map: 30 districts coloured by risk tier, with season and issue-date selectors, with all text in translation files (English first).
 - [ ] 19. District pages: probability and range, recent conditions, vulnerability and suggested action.

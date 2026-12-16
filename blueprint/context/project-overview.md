@@ -1,6 +1,6 @@
 # Dropre (DroPre) - Project Overview
 
-<!-- blueprint:source-hash 5ff3a77a9ae1a38852bfdaacb6a0fe933b5433826200a60a52145ef783f625a5 -->
+<!-- blueprint:source-hash f738093dbdc066b8c9e4be20d467d1234a66da3c5a93c27edf2cc4779b6a354f -->
 
 > Seasonal drought-probability forecasts for Rwanda's 30 districts (Seasons A and B), shown on a map-first planning dashboard. Decision support, not an official warning.
 
