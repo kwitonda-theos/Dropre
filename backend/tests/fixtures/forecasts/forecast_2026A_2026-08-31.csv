@@ -1,0 +1,3 @@
+district,season,year,issue_date,target,probability,prob_low,prob_high,historical_rate,has_skill,tier,model_version,data_as_of,created_at
+Bugesera,A,2026,2026-08-31,moderate,0.3100,0.2000,0.4500,0.1500,True,Alert,abc123,2026-07-31,2026-08-31T06:00:00Z
+Bugesera,A,2026,2026-08-31,severe,0.0500,0.0100,0.1000,0.0600,False,Normal,abc123,2026-07-31,2026-08-31T06:00:00Z

@@ -35,7 +35,7 @@ Start with your first real slice of functionality.
   - [x] 17a. Issue a forecast: a command that trains the final model, predicts every district for one season and archives the forecast file, never overwriting an issued one.
   - [x] 17b. Data refresh: download CHIRPS v3, ERA5-Land and the climate indices and rebuild the processed tables up to the latest month.
   - [x] 17c. Schedule: a GitHub Actions cron at the end of August and February that runs the refresh, issues the forecast and archives it.
-- [ ] 26. Forecast API: FastAPI backend serves the archived forecast files, district data and evaluation results to the frontend.
+- [x] 26. Forecast API: FastAPI backend serves the archived forecast files, district data and evaluation results to the frontend.
 - [ ] 18. Dashboard map: 30 districts coloured by risk tier, with season and issue-date selectors, with all text in translation files (English first).
 - [ ] 19. District pages: probability and range, recent conditions, vulnerability and suggested action.
 - [ ] 20. Track-record page: hits, misses and false alarms against the baselines.

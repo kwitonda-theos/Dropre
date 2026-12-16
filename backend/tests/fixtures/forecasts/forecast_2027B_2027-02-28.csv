@@ -1,0 +1,2 @@
+district,season,year,issue_date,target,probability,prob_low,prob_high,historical_rate,has_skill,tier,model_version,data_as_of,created_at
+Kayonza,B,2027,2027-02-28,moderate,0.2000,0.1000,0.3000,0.1800,True,Normal,def456,2027-01-31,2027-02-28T06:00:00Z
