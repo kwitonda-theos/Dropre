@@ -1,0 +1,5 @@
+{
+  "tier_target": "moderate",
+  "thresholds": {"Watch": 1.5, "Alert": 2.0, "Warning": 3.0},
+  "drought_call_tier": "Alert"
+}

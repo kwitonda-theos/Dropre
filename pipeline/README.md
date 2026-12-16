@@ -171,6 +171,48 @@ is not called `xgboost.py`, which would shadow the library.
 - The inner-fold reference-year note, no district input, and no saved
   hyperparameters or model file all apply as for the Random Forest.
 
+## Calibration and tiers
+
+`dropre_pipeline/calibration.py` adds `random_forest_calibrated`: the tuned
+forest's best hyperparameters wrapped in scikit-learn's
+`CalibratedClassifierCV(method="sigmoid", ensemble=False)`. The calibration
+curve is fitted on out-of-fold predictions over the same 5-year inner blocks of
+the training years, so the held-out block never reaches it. The forest is tuned
+once per season and target and gives both the `random_forest` and the
+`random_forest_calibrated` rows.
+
+**Settings** live in [`tiers.json`](tiers.json) and are provisional until they
+are agreed with users:
+
+| Key | Value | Meaning |
+|---|---|---|
+| `tier_target` | `moderate` | the probability that sets a district's map tier |
+| `thresholds` | Watch 1.5, Alert 2.0, Warning 3.0 | multiples of the reference rate |
+| `drought_call_tier` | `Alert` | this tier and above count as a drought call |
+
+**Tier rule** (`dropre_pipeline/tiers.py`):
+
+- **Reference rate:** the district's historical rate for that season and target
+  over the training years. Where that is 0, the reference is the mean of all
+  districts' rates for that season and target over the same training years.
+- **Tier:** the highest tier whose multiplier is at or below
+  probability / reference. Below 1.5 the tier is `Normal`.
+
+**Counts:** every evaluation result has `hits`, `misses`, `false_alarms` and
+`correct_negatives` from each model's own tiers. The historical-rate model never
+makes a call, because its ratio is always 1.
+
+**Skill rule:** `has_skill(results, model, season, target)` is true when that
+model's overall Brier skill score is above 0. Where it is false, the app shows
+the historical rate. For `random_forest_calibrated` in the committed results:
+Season A moderate and severe have skill; Season B moderate and severe do not.
+
+**Calibration made the forest worse** in all four season/target scores. See the
+comparison table below. Its reliability bins point the wrong way: in Season B,
+rows calibrated to about 6 % had droughts 61 % of the time. Whether to keep it,
+calibrate differently, or calibrate the raw forest's probabilities is an open
+decision.
+
 ## Evaluation
 
 ```sh
@@ -179,9 +221,11 @@ python -m dropre_pipeline.evaluation
 
 Reads `data/processed/climate_district_monthly.csv`,
 `data/processed/climate_indices.csv` and `data/processed/drought_labels_season.csv`,
-scores the baselines, the Random Forest and XGBoost and writes the files below.
-Each run rewrites both. A run takes about 13-20 minutes on an 8-core machine,
-almost all of it the Random Forest tuning.
+scores the baselines, the Random Forest (raw and calibrated) and XGBoost and
+writes the files below. Each run rewrites both. A run takes about 15-30 minutes on
+an 8-core machine, almost all of it the Random Forest tuning and calibration.
+The tier counts use the settings in `tiers.json`, which is read before the run
+starts.
 
 | File | In git | Holds |
 |---|---|---|
@@ -208,13 +252,14 @@ December 1980, predates the data).
 - Overall rows only: `reliability_bins` (10 equal-width bins, empty ones left out:
   `count`, `mean_forecast`, `observed_frequency`), `average_precision` and
   `pr_curve` (highest precision at recall >= 0.00, 0.05, ..., 1.00).
-- `hits`, `misses`, `false_alarms`, `correct_negatives` are null until risk tiers
-  exist.
+- `hits`, `misses`, `false_alarms`, `correct_negatives`: drought calls (tier at
+  or above `drought_call_tier`) against observed droughts, at every scope. They
+  sum to `n`. See Calibration and tiers.
 
 The JSON has no timestamps and floats are rounded to 4 decimals, so rerunning on
 the same data gives an identical file.
 
-**Model comparison** (overall, out of sample, from the feature 13 run). Each cell
+**Model comparison** (overall, out of sample, from the feature 14 run). Each cell
 gives the Brier score, then the Brier skill score against the historical rate.
 Every model is scored on the same rows, so the Brier scores compare directly:
 
@@ -224,11 +269,22 @@ Every model is scored on the same rows, so the Brier scores compare directly:
 | persistence | 0.1143 / +0.048 | 0.0663 / +0.034 | 0.1353 / +0.014 | 0.0784 / +0.015 |
 | logistic | 0.1408 / -0.173 | 0.0787 / -0.147 | 0.1452 / -0.058 | 0.0816 / -0.026 |
 | random_forest | 0.1166 / +0.029 | 0.0661 / +0.036 | 0.1389 / -0.012 | 0.0798 / -0.003 |
+| random_forest_calibrated | 0.1196 / +0.004 | 0.0673 / +0.019 | 0.1456 / -0.061 | 0.0816 / -0.025 |
 | xgboost | 0.1193 / +0.006 | 0.0672 / +0.020 | 0.1530 / -0.115 | 0.0838 / -0.054 |
 
-The Random Forest beats XGBoost on all four. Neither tree model beats
+The raw Random Forest beats XGBoost and the calibrated forest on all four. Neither tree model beats
 persistence except the forest on Season A severe. In Season B, no model is
 clearly better than the historical rate.
+
+Drought calls (Alert or above) as hits / misses / false alarms, overall:
+
+| Model | A moderate | A severe | B moderate | B severe |
+|---|---|---|---|---|
+| persistence | 55 / 125 / 134 | 41 / 55 / 179 | 1 / 205 / 5 | 12 / 99 / 53 |
+| logistic | 27 / 153 / 163 | 23 / 73 / 183 | 27 / 179 / 149 | 37 / 74 / 242 |
+| random_forest | 29 / 151 / 117 | 28 / 68 / 158 | 6 / 200 / 31 | 18 / 93 / 128 |
+| random_forest_calibrated | 14 / 166 / 65 | 19 / 77 / 134 | 3 / 203 / 26 | 8 / 103 / 73 |
+| xgboost | 37 / 143 / 176 | 22 / 74 / 108 | 34 / 172 / 127 | 12 / 99 / 106 |
 
 **Known limitation:** the labels come from `drought_labels_season.csv`, whose SPI
 is fitted on all years, so a held-out year's label threshold includes that year.

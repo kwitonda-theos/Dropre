@@ -15,6 +15,8 @@ FORECASTS_DIR = REPO_ROOT / "data" / "forecasts"
 
 # Cross-validated evaluation results, written by evaluation.py: tracked in git.
 EVALUATION_DIR = REPO_ROOT / "data" / "evaluation"
+# Provisional risk-tier thresholds and drought-call rule: tracked in git.
+TIERS_FILE = REPO_ROOT / "pipeline" / "tiers.json"
 
 # District climate tables from the rainfall and ERA5-Land steps, plus drought
 # labels: tracked in git.

@@ -4,8 +4,10 @@ The labelled years are cut into consecutive 5-year blocks. Each fold holds out
 one block (all districts together), rebuilds the features with the other years
 as reference years, and asks a predictor for probabilities on the held-out
 block. Scores are the Brier score, the Brier skill score against the
-historical-rate baseline, reliability bins and precision-recall. The command
-scores the baselines, the Random Forest and XGBoost on the same rows.
+historical-rate baseline, reliability bins, precision-recall, and hits, misses,
+false alarms and correct negatives from the risk tiers in `pipeline/tiers.json`.
+The command scores the baselines, the Random Forest (raw and calibrated) and
+XGBoost on the same rows.
 
 Writes `data/evaluation/evaluation_results.json` (tracked) and
 `data/features/predictions_blocked.csv` (gitignored).
@@ -37,7 +39,8 @@ from dropre_pipeline.baselines import (
 from dropre_pipeline.drought_labels import CLIMATE_OUT, LABELS_OUT, _write_csv
 from dropre_pipeline.features import build_features
 from dropre_pipeline.paths import CLIMATE_INDICES_FILE, EVALUATION_DIR, FEATURES_DIR
-from dropre_pipeline.random_forest import predict_random_forest
+from dropre_pipeline.calibration import predict_random_forest_models
+from dropre_pipeline.tiers import assign_tiers, is_drought_call, load_settings, reference_rates
 from dropre_pipeline.xgboost_model import predict_xgboost
 
 RESULTS_OUT = EVALUATION_DIR / "evaluation_results.json"
@@ -133,12 +136,19 @@ def precision_recall(probability: np.ndarray, observed: np.ndarray) -> tuple[flo
     return _round(average_precision_score(observed, probability)), curve
 
 
-def score(predictions: pd.DataFrame) -> list[dict]:
+def score(predictions: pd.DataFrame, settings: dict | None = None) -> list[dict]:
     """EvaluationResult records per model, season and target, overall, per district and per decade.
 
     The Brier skill score compares each model with the historical-rate
-    predictions for the same district, season, year and target.
+    predictions for the same district, season, year and target. Every
+    probability also gets a risk tier against that historical rate (or, where it
+    is 0, the mean of all districts' rates for the same season, target and year,
+    which share the fold's training years); tiers at or above the settings'
+    `drought_call_tier` are drought calls, counted as hits or false alarms.
+    `settings` defaults to `tiers.load_settings()`.
     """
+    if settings is None:
+        settings = load_settings()
     key = KEYS + ["target"]
     reference = predictions.loc[predictions["model"] == REFERENCE_MODEL, key + ["probability"]]
     joined = predictions.merge(
@@ -146,6 +156,10 @@ def score(predictions: pd.DataFrame) -> list[dict]:
     )
     if joined["reference"].isna().any():
         raise ValueError(f"some predictions have no {REFERENCE_MODEL} prediction to compare with")
+    season_rate = reference.groupby(["season", "target", "year"])["probability"].mean().rename("season_rate")
+    joined = joined.join(season_rate, on=["season", "target", "year"])
+    tier_reference = reference_rates(joined["reference"].to_numpy(dtype=float), joined["season_rate"].to_numpy(dtype=float))
+    joined["call"] = is_drought_call(assign_tiers(joined["probability"].to_numpy(dtype=float), tier_reference, settings), settings)
     joined["decade"] = joined["year"] // 10 * 10
 
     results = []
@@ -160,6 +174,8 @@ def score(predictions: pd.DataFrame) -> list[dict]:
             skill = 1 - brier / reference_brier if reference_brier > 0 else None
             overall = scope == "overall"
             average_precision, curve = precision_recall(probability, observed) if overall else (None, None)
+            call = rows["call"].to_numpy(dtype=bool)
+            event = observed == 1
             results.append(
                 {
                     "model_version": model,
@@ -178,10 +194,10 @@ def score(predictions: pd.DataFrame) -> list[dict]:
                     "average_precision": average_precision,
                     "base_rate": _round(observed.mean()),
                     "pr_curve": curve,
-                    "hits": None,
-                    "misses": None,
-                    "false_alarms": None,
-                    "correct_negatives": None,
+                    "hits": int((call & event).sum()),
+                    "misses": int((~call & event).sum()),
+                    "false_alarms": int((call & ~event).sum()),
+                    "correct_negatives": int((~call & ~event).sum()),
                 }
             )
     results.sort(
@@ -194,11 +210,11 @@ def score(predictions: pd.DataFrame) -> list[dict]:
 
 
 def predict_all_models(table: pd.DataFrame, train_years: set[int], test_years: set[int]) -> pd.DataFrame:
-    """The baselines, the Random Forest and XGBoost, fitted on `train_years` and predicting `test_years`."""
+    """The baselines, the Random Forest (raw and calibrated) and XGBoost, fitted on `train_years`, predicting `test_years`."""
     return pd.concat(
         [
             predict_baselines(table, train_years, test_years),
-            predict_random_forest(table, train_years, test_years),
+            predict_random_forest_models(table, train_years, test_years),
             predict_xgboost(table, train_years, test_years),
         ],
         ignore_index=True,
@@ -221,12 +237,13 @@ def _write_json(data: dict, path: Path) -> None:
 def main() -> int:
     start = time.monotonic()
     try:
+        settings = load_settings()  # first, so a malformed tiers.json fails before the long run
         climate = pd.read_csv(CLIMATE_OUT)
         indices = pd.read_csv(CLIMATE_INDICES_FILE, parse_dates=["month"])
         labels = read_labels(LABELS_OUT)
         folds = year_blocks(labelled_years(labels))
         predictions = cross_validate(climate, indices, labels, predict_all_models, folds)
-        results = score(predictions)
+        results = score(predictions, settings)
         _write_csv(predictions, PREDICTIONS_OUT)
         _write_json(
             {

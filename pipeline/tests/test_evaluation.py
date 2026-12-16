@@ -143,11 +143,20 @@ def test_brier_and_skill_score() -> None:
     assert model["n"] == 2 and model["n_events"] == 1 and model["base_rate"] == 0.5
     assert model["baseline"] == "historical_rate"
     assert model["test_years"] == [2000, 2001]
-    assert model["hits"] is None and model["correct_negatives"] is None
+    # Tiers vs the historical rate 0.5: 0.8 is 1.6x (Watch, no call), 0.4 is Normal.
+    assert (model["hits"], model["misses"], model["false_alarms"], model["correct_negatives"]) == (0, 1, 0, 1)
 
 
 def test_skill_score_is_null_when_reference_is_perfect() -> None:
-    table = predictions([("X", 2000, "historical_rate", 0.0, 0), ("X", 2000, "logistic", 0.2, 0)])
+    # Y gives the season a non-zero rate, so X's zero rate still has a tier reference.
+    table = predictions(
+        [
+            ("X", 2000, "historical_rate", 0.0, 0),
+            ("Y", 2000, "historical_rate", 1.0, 1),
+            ("X", 2000, "logistic", 0.2, 0),
+            ("Y", 2000, "logistic", 1.0, 1),
+        ]
+    )
     assert find(ev.score(table), model_version="logistic", scope="overall")["brier_skill_score"] is None
 
 
@@ -206,3 +215,49 @@ def test_precision_recall_curve() -> None:
     assert all(a >= b for a, b in zip(precisions, precisions[1:]))
     assert average_precision == round(average_precision_score(observed, probability), 4)
     assert ev.precision_recall(probability, np.zeros(200, dtype=int)) == (None, None)
+
+
+# ---------- tier counts ----------
+
+SETTINGS = {"tier_target": "moderate", "thresholds": {"Watch": 1.5, "Alert": 2.0, "Warning": 3.0}, "drought_call_tier": "Alert"}
+
+
+def counts(result: dict) -> tuple[int, int, int, int]:
+    return result["hits"], result["misses"], result["false_alarms"], result["correct_negatives"]
+
+
+def test_tier_counts_per_result() -> None:
+    rows = [
+        # District X, rate 0.1: 0.25 (Alert) hit, 0.35 (Warning) false alarm, 0.15 (Watch) miss, 0.05 correct negative.
+        ("X", 2000, "historical_rate", 0.1, 1),
+        ("X", 2001, "historical_rate", 0.1, 0),
+        ("X", 2002, "historical_rate", 0.1, 1),
+        ("X", 2003, "historical_rate", 0.1, 0),
+        ("X", 2000, "logistic", 0.25, 1),
+        ("X", 2001, "logistic", 0.35, 0),
+        ("X", 2002, "logistic", 0.15, 1),
+        ("X", 2003, "logistic", 0.05, 0),
+        # District Y, rate 0: the season rate for 2000 is (0.1 + 0) / 2 = 0.05, so 0.1 is 2x (Alert): a hit.
+        ("Y", 2000, "historical_rate", 0.0, 1),
+        ("Y", 2000, "logistic", 0.1, 1),
+    ]
+    results = ev.score(predictions(rows), SETTINGS)
+    assert counts(find(results, model_version="logistic", scope="overall")) == (2, 1, 1, 1)
+    assert counts(find(results, model_version="logistic", scope="district", district="Y")) == (1, 0, 0, 0)
+    reference = find(results, model_version="historical_rate", scope="overall")
+    assert counts(reference) == (0, 3, 0, 2)
+    for result in results:
+        assert sum(counts(result)) == result["n"]
+
+
+def test_drought_call_tier_comes_from_settings() -> None:
+    rows = [("X", 2000, "historical_rate", 0.1, 1), ("X", 2000, "logistic", 0.15, 1)]
+    watch = {**SETTINGS, "drought_call_tier": "Watch"}
+    assert counts(find(ev.score(predictions(rows), SETTINGS), model_version="logistic", scope="overall")) == (0, 1, 0, 0)
+    assert counts(find(ev.score(predictions(rows), watch), model_version="logistic", scope="overall")) == (1, 0, 0, 0)
+
+
+def test_zero_rate_everywhere_in_a_season_raises() -> None:
+    rows = [("X", 2000, "historical_rate", 0.0, 0), ("X", 2000, "logistic", 0.1, 0)]
+    with pytest.raises(ValueError, match="no tier reference"):
+        ev.score(predictions(rows), SETTINGS)
