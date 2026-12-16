@@ -150,7 +150,8 @@ evaluation command below as `random_forest`, for the same two targets.
   only which candidate is chosen, never the held-out block.
 - The district is not an input; SPI is already standardized per district.
 - The chosen hyperparameters are not saved. No model file is written: the
-  forecast job (#17) trains the final model.
+  final model is trained each time a forecast is issued (see
+  [Issue a forecast](#issue-a-forecast)).
 
 ## XGBoost
 
@@ -290,6 +291,78 @@ Drought calls (Alert or above) as hits / misses / false alarms, overall:
 is fitted on all years, so a held-out year's label threshold includes that year.
 They are kept as fixed truth: refitting them per fold would change the truth
 between folds and make models incomparable.
+
+## Issue a forecast
+
+`dropre_pipeline/forecast.py` issues one season's drought forecast for all 30
+districts and archives it in `data/forecasts/`.
+
+```sh
+python -m dropre_pipeline.forecast --season B --year 2027
+```
+
+| Option | Meaning |
+|---|---|
+| `--season` | `A` or `B` (required) |
+| `--year` | year of the rains (required) |
+| `--out-dir` | where to write the file; default `data/forecasts/` |
+
+**Inputs:** `data/processed/climate_district_monthly.csv`,
+`data/processed/climate_indices.csv`, `data/processed/drought_labels_season.csv`,
+`data/evaluation/evaluation_results.json` and [`tiers.json`](tiers.json).
+
+**Climate data needed:** the features use the climate month before the issue
+month, so issuing needs climate data up to **July** for Season A (issued 31
+August) and **December** of the previous year for Season B (issued on the last
+day of February). Without it, the command fails and names the missing month.
+A season and year that already has labels is a hindcast and is refused.
+
+**Rules:**
+
+- **Model:** the raw tuned Random Forest (`random_forest.fit_random_forest`),
+  not the calibrated one. It is fitted per target on the requested season's
+  rows for every labelled year, with features whose SPI/soil reference period
+  is every climate year.
+- **Range:** `prob_low` and `prob_high` are the 10th and 90th percentiles of
+  the forest's per-tree probabilities. This is the spread between the trees,
+  not a confidence interval.
+- **Historical rate:** the district's share of labelled years with the target
+  true, for that season and target.
+- **Skill:** `has_skill` is the `random_forest` result in
+  `evaluation_results.json`: overall Brier skill score above 0.
+- **Tier:** follows the value the app shows. With skill, it comes from
+  `probability`; without, from `historical_rate`, which is always `Normal`.
+  `probability` is archived either way. The reference rate, the zero-rate
+  fallback (the mean of the district rates) and the multipliers are the
+  [tier rule](#calibration-and-tiers). The map tier is the row whose `target`
+  is `tier_target` in `tiers.json`.
+
+**Output:** `forecast_<year><season>_<issue_date>.csv`, for example
+`forecast_2027B_2027-02-28.csv`. UTF-8 CSV, 60 rows (one per district and
+target), sorted by `target` then `district`:
+
+| Column | Meaning |
+|---|---|
+| `district`, `season`, `year` | the forecast's district, season and year of the rains |
+| `issue_date` | `YYYY-MM-DD` |
+| `target` | `moderate` or `severe` |
+| `probability` | forest probability, 4 dp |
+| `prob_low`, `prob_high` | 10th and 90th percentiles of per-tree probabilities, 4 dp |
+| `historical_rate` | district rate over all labelled years, 4 dp |
+| `has_skill` | `True` or `False` |
+| `tier` | `Normal`, `Watch`, `Alert` or `Warning` |
+| `model_version` | `random_forest@<git short SHA>`, plus `-dirty` with uncommitted changes under `pipeline/` or `data/processed/`; `random_forest@unknown` without git |
+| `data_as_of` | last day of the latest climate month used |
+| `created_at` | UTC time the file was written, `YYYY-MM-DDTHH:MM:SSZ` |
+
+**Written once:** the file is created exclusively. If it already exists, the
+command fails with exit code 1 and leaves the file unchanged. An issued
+forecast is never rewritten, amended or deleted by the pipeline.
+
+**Publishing is manual:** the command never runs git. A person reviews and
+commits the file; that is the approval step until the scheduled job (#17c).
+
+Training takes about a minute on the full data.
 
 ## Label checks
 
