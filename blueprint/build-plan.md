@@ -30,7 +30,7 @@ Start with your first real slice of functionality.
 - [x] 13. XGBoost: second model, compared against the Random Forest and the baselines.
 - [x] 14. Calibration and tiers: calibrate the Random Forest's probabilities (it beat XGBoost on all four season/target scores in #13; where it shows no skill over the historical rate, as in Season B, show the historical rate) and assign risk tiers using provisional thresholds kept in a settings file.
 - [ ] 15. Rainfall validation: compare CHIRPS v3 with Meteo Rwanda stations once the data arrives.
-- [ ] 16. Vulnerability layer: combine risk atlas susceptibility, irrigation and main crops, shown separately from the forecast.
+- [x] 16. Vulnerability layer: combine risk atlas susceptibility, irrigation and main crops, shown separately from the forecast.
 - [ ] 17. Prediction pipeline: a scheduled job that writes predictions to a file and archives each forecast as issued.
 - [ ] 26. Forecast API: FastAPI backend serves the archived forecast files, district data and evaluation results to the frontend.
 - [ ] 18. Dashboard map: 30 districts coloured by risk tier, with season and issue-date selectors, with all text in translation files (English first).

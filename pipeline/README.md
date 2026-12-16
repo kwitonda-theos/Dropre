@@ -313,6 +313,43 @@ Findings are in [LABEL_CHECKS.md](LABEL_CHECKS.md). Run after `drought_labels`.
 - **Yields:** maize and bush beans, `anomaly = yield / median - 1` per district,
   season and crop (at least 5 years). A shortfall is `anomaly <= -0.15`.
 
+## Vulnerability layer
+
+```sh
+python ../data/extract_sas_irrigation.py   # needs python-calamine; reads data/raw/sas/sas_2025.xlsx
+python -m dropre_pipeline.vulnerability
+```
+
+How exposed each district's farming is to drought, apart from the forecast. It
+is **not a model input** and never changes a probability or tier.
+
+| Input | Source |
+|---|---|
+| `data/vulnerability/risk_atlas_drought_susceptibility.csv` | National Risk Atlas (2015), transcribed by hand; see [its README](../data/vulnerability/README.md) |
+| `data/processed/sas_district_irrigation.csv` | 2025 Seasonal Agricultural Survey, Tables 64 and 65 |
+| `data/processed/sas_district_yields.csv` | Seasonal Agricultural Survey yields, 2017-2025 |
+
+Output `data/processed/vulnerability_district.csv`, one row per district and
+season (60 rows):
+
+- `very_high_pct` ... `very_low_pct`: share of the district's area in each atlas
+  drought susceptibility class, as printed. The atlas is from 2015. All five
+  are empty for Rwamagana Season B, which the atlas does not publish.
+- `drought_susceptibility_share`: `(very_high_pct + high_pct) / 100`, the
+  atlas's own "high or very high" grouping.
+- `irrigating_farmers_share`: share of farmers who irrigated, by any
+  method, traditional or modern. It is **not** the share of land irrigated.
+  `irrigation_sas_year` gives the survey year.
+- `main_crops`: up to three crops by mean harvested area over the survey years
+  that report area, `;`-separated, largest first. Ranked by area, not value.
+  Bush and climbing beans count as their `beans` total. Empty if the survey
+  gives no area.
+- `atlas_year`: 2015.
+
+The loaders stop with an error naming the row if a district or season is
+missing or repeated, a percentage is outside 0-100, an atlas row is partly
+empty, or a filled atlas row does not sum to 95-101.
+
 ## Pinned requirements
 
 `requirements.txt` pins the top-level packages from the project plan. Resolved on

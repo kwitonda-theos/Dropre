@@ -27,3 +27,5 @@ BOUNDARIES_FILE = REPO_ROOT / "data" / "boundaries" / "geoBoundaries-RWA-ADM2.ge
 CLIMATE_INDICES_FILE = PROCESSED_DIR / "climate_indices.csv"
 # Hand-collected drought reports used to check the labels: tracked.
 EVENTS_FILE = REPO_ROOT / "data" / "events" / "reported_drought_events.csv"
+# Drought susceptibility transcribed by hand from the 2015 National Risk Atlas: tracked.
+SUSCEPTIBILITY_FILE = REPO_ROOT / "data" / "vulnerability" / "risk_atlas_drought_susceptibility.csv"
