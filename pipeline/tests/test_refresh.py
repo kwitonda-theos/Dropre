@@ -241,6 +241,17 @@ def test_cds_client_reads_the_environment(monkeypatch) -> None:
     assert seen == {"url": None, "key": None}  # cdsapi then reads ~/.cdsapirc
 
 
+def test_cds_client_turns_a_missing_configuration_into_oserror(monkeypatch) -> None:
+    import cdsapi
+
+    def Client(**kwargs):
+        raise Exception("Missing/incomplete configuration file: /home/x/.cdsapirc")
+
+    monkeypatch.setattr(cdsapi, "Client", Client)
+    with pytest.raises(OSError, match="CDS client: Missing/incomplete configuration file: /home/x/.cdsapirc"):
+        rf.cds_client()
+
+
 def test_fetch_era5land_downloads_once_and_records_it(tmp_path, monkeypatch) -> None:
     requests = []
 
@@ -356,7 +367,8 @@ def command(tmp_path, monkeypatch):
     monkeypatch.setattr(rf, "average_chirps", fake_average_chirps)
     monkeypatch.setattr(rf, "average_era5land", lambda path, districts, months: era5_table(months[:-1], 9.0))
     monkeypatch.setattr(rf, "fetch_chirps", lambda y, m: Path(rf.chirps_file(y, m)) if (y, m) <= (2026, 1) else None)
-    monkeypatch.setattr(rf, "fetch_era5land", lambda months: "file.nc")
+    monkeypatch.setattr(rf, "fetch_era5land", lambda months, client=None: "file.nc")
+    monkeypatch.setattr(rf, "cds_client", lambda: object())
     runs = []
     monkeypatch.setattr(rf.climate_indices, "main", lambda: runs.append("indices") or 0)
     monkeypatch.setattr(rf.drought_labels, "main", lambda: runs.append("labels") or 0)
@@ -389,11 +401,28 @@ def test_command_failure_writes_nothing(command, monkeypatch, capsys) -> None:
     rain_path, era5_path, runs = command
     before = rain_path.read_bytes(), era5_path.read_bytes()
 
-    def fail(months):
+    def fail(months, client=None):
         raise OSError("CDS reanalysis-era5-land-monthly-means: unauthorised")
 
     monkeypatch.setattr(rf, "fetch_era5land", fail)
     assert rf.main() == 1
     assert capsys.readouterr().err.startswith("refresh: failed: CDS")
     assert (rain_path.read_bytes(), era5_path.read_bytes()) == before
+    assert runs == []
+
+
+def test_command_fails_cleanly_before_downloading_without_cds_credentials(command, monkeypatch, capsys) -> None:
+    rain_path, era5_path, runs = command
+    before = rain_path.read_bytes()
+
+    def no_client():
+        raise OSError("CDS client: Missing/incomplete configuration file: /home/x/.cdsapirc")
+
+    chirps_calls = []
+    monkeypatch.setattr(rf, "cds_client", no_client)
+    monkeypatch.setattr(rf, "fetch_chirps", lambda y, m: chirps_calls.append((y, m)))
+    assert rf.main() == 1
+    assert capsys.readouterr().err.startswith("refresh: failed: CDS client:")
+    assert chirps_calls == []
+    assert rain_path.read_bytes() == before
     assert runs == []

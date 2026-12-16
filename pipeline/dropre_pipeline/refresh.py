@@ -245,10 +245,19 @@ def era5_request(months: list[Month]) -> dict:
 
 
 def cds_client():
-    """A cdsapi client from CDS_API_URL / CDS_API_KEY when set, else from ~/.cdsapirc."""
+    """A cdsapi client from CDS_API_URL / CDS_API_KEY when set, else from ~/.cdsapirc.
+
+    Raises OSError when cdsapi rejects the configuration (it raises plain
+    Exceptions, naming only the rc file path, never the key).
+    """
     import cdsapi
 
-    return cdsapi.Client(url=os.environ.get("CDS_API_URL") or None, key=os.environ.get("CDS_API_KEY") or None, quiet=True, progress=False)
+    try:
+        return cdsapi.Client(
+            url=os.environ.get("CDS_API_URL") or None, key=os.environ.get("CDS_API_KEY") or None, quiet=True, progress=False
+        )
+    except Exception as error:
+        raise OSError(f"CDS client: {error}") from error
 
 
 def fetch_era5land(months: list[Month], raw_dir: Path = ERA5_DIR, client=None) -> Path:
@@ -361,11 +370,12 @@ def main() -> int:
 
     until = previous_month(utc_now())
     try:
+        client = cds_client()  # before any download, so missing credentials fail fast
         districts = gpd.read_file(BOUNDARIES_FILE)
         rain = pd.read_csv(RAIN_FILE)
         era5 = pd.read_csv(ERA5_FILE)
         rain_table, rain_added = update_rain(rain, districts, until, lambda y, m: fetch_chirps(y, m))
-        era5_table, era5_months, replaced = update_era5(era5, districts, until, lambda months: fetch_era5land(months))
+        era5_table, era5_months, replaced = update_era5(era5, districts, until, lambda months: fetch_era5land(months, client=client))
     except (OSError, ValueError, KeyError) as error:
         print(f"refresh: failed: {error}", file=sys.stderr)
         return 1
