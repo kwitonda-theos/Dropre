@@ -11,11 +11,11 @@ multiplies those weights, so farmland counts for more than forest or lakes.
 
 Needs: numpy, geopandas, rasterio  (pip install geopandas rasterio)
 
-Example
-    python district_rainfall.py \
-        --rasters data/raw/chirps3/monthly/rwanda \
-        --districts data/boundaries/geoBoundaries-RWA-ADM2.geojson \
-        --out data/processed/rainfall_district_monthly.csv
+Example, from pipeline/
+    python -m dropre_pipeline.district_rainfall \
+        --rasters ../data/raw/chirps3/monthly \
+        --districts ../data/boundaries/geoBoundaries-RWA-ADM2.geojson \
+        --out ../data/processed/rainfall_district.csv
 
 Optional cropland weights (any cropland-fraction raster, e.g. made from ESA
 WorldCover): add  --weights data/static/cropland_fraction.tif
@@ -31,6 +31,8 @@ import sys
 from pathlib import Path
 
 import numpy as np
+
+from dropre_pipeline.paths import PROCESSED_DIR
 
 NAME_FIELDS = ["shapeName", "ADM2_EN", "ADM2_NAME", "NAME_2", "district", "District", "name", "NAME"]
 DEFAULT_DATE_REGEX = (
@@ -146,7 +148,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--rasters", required=True, help="folder of GeoTIFF rainfall files")
     ap.add_argument("--districts", required=True, help="district boundaries (GeoJSON or shapefile)")
-    ap.add_argument("--out", default="data/processed/rainfall_district.csv")
+    ap.add_argument("--out", default=str(PROCESSED_DIR / "rainfall_district.csv"))
     ap.add_argument("--name-field", default=None, help="column holding district names")
     ap.add_argument("--weights", default=None, help="optional cropland fraction raster")
     ap.add_argument("--date-regex", default=DEFAULT_DATE_REGEX,

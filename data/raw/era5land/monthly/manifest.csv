@@ -8,3 +8,4 @@ era5land_monthly_2006-2010.nc,2006-2010,2m_temperature;2m_dewpoint_temperature;v
 era5land_monthly_2011-2015.nc,2011-2015,2m_temperature;2m_dewpoint_temperature;volumetric_soil_water_layer_1;volumetric_soil_water_layer_2,-0.9;28.7;-3.0;31.0,2026-12-10T16:23:56Z
 era5land_monthly_2016-2020.nc,2016-2020,2m_temperature;2m_dewpoint_temperature;volumetric_soil_water_layer_1;volumetric_soil_water_layer_2,-0.9;28.7;-3.0;31.0,2026-12-10T16:24:50Z
 era5land_monthly_2021-2025.nc,2021-2025,2m_temperature;2m_dewpoint_temperature;volumetric_soil_water_layer_1;volumetric_soil_water_layer_2,-0.9;28.7;-3.0;31.0,2026-12-10T16:26:13Z
+era5land_monthly_2025-10_2026-11.nc,2025-10..2026-11,2m_temperature;2m_dewpoint_temperature;volumetric_soil_water_layer_1;volumetric_soil_water_layer_2,-0.9;28.7;-3.0;31.0,2026-12-16T17:31:03Z

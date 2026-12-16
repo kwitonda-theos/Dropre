@@ -21,6 +21,61 @@ pip install -r requirements.txt
 python -m pytest
 ```
 
+## Data refresh
+
+```sh
+python -m dropre_pipeline.refresh
+```
+
+Brings the tracked climate tables up to the latest month the sources have
+published, then rebuilds everything derived from them. It needs no raw history
+on disk: only months after the last stored one are downloaded.
+
+1. **CHIRPS v3 rainfall:** for each month after the last one in
+   `data/processed/rainfall_district.csv`, up to the previous calendar month,
+   downloads `chirps-v3.0.YYYY.MM.tif` from
+   `https://data.chc.ucsb.edu/products/CHIRPS/v3.0/monthly/africa/tifs/`. It
+   averages the file to the 30 districts with `district_rainfall.py` and
+   appends the rows. The first HTTP 404 is the latest month and stops the loop.
+   A 429 (too many requests) is retried once after a minute. Any other error
+   fails the run.
+2. **ERA5-Land:** one CDS request (`reanalysis-era5-land-monthly-means`, the
+   same 4 variables and area as the existing files) covers the **last 3 stored
+   months** and every later month up to the previous calendar month. The last
+   months are preliminary (ERA5T) and can be revised, so the 3 stored months
+   are replaced. CDS answers with a file that simply lacks the months it has not
+   published; those are not stored. Rows are averaged with
+   `district_era5land.py`.
+3. Nothing is written unless both sources downloaded and every new month has all
+   30 districts with no gap. Then both tables are written (atomically, in their
+   existing format), and the command reruns
+   [climate indices](#climate-indices) and [drought labels](#drought-labels).
+
+**Credentials:** `CDS_API_URL` and `CDS_API_KEY` from the environment (the
+17c GitHub Actions secrets); when unset, `cdsapi` reads `~/.cdsapirc`. The key
+is never printed or written.
+
+**Raw files:** downloads go to `data/raw/chirps3/monthly/` and
+`data/raw/era5land/monthly/` (gitignored). Each download adds a row to that
+folder's tracked `manifest.csv`. Running `district_era5land.py` on the whole
+folder keeps the first copy of a month by file name, so an older 5-year file
+wins over a later re-fetch of the same month.
+
+**Labels can shift:** SPI/SPEI are refitted on all years, and potential
+evaporation uses each district's all-years monthly mean temperature, so every
+month's `pet_mm` and SPEI move a little when months are added. The command
+prints how many existing labels changed a flag. The December 2026 refresh
+changed 1 of 2,700 (Kayonza Season B 1996 became severe). Evaluation results
+are not rerun.
+
+**The two sources end at different months.** The climate table keeps only
+months that both sources have, and the drought-label step warns about the
+rest. CHIRPS final data usually lag ERA5-Land by a month or two.
+
+**Committing is manual** until the scheduled job (#17c): review the changed
+`data/processed/` files and manifests, then commit them. A run takes about 10
+minutes, mostly the CHIRPS downloads and the CDS queue.
+
 ## Climate indices
 
 ```sh

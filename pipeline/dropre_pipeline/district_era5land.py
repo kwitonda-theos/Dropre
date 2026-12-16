@@ -18,17 +18,16 @@ rh_pct runs higher and vpd_kpa much lower than daytime conditions. Use them as
 anomalies against each district's own history, not as absolute values.
 
 District weights are the same as in district_rainfall.py (fraction of each cell
-inside the district, optionally times cropland), and this script imports that
-file, so keep the two scripts in the same folder.
+inside the district, optionally times cropland), imported from that module.
 
 Needs: numpy, xarray, netCDF4, geopandas, rasterio
        pip install xarray netCDF4 geopandas rasterio
 
-Example
-    python district_era5land.py \
-        --nc-dir data/raw/era5land/monthly \
-        --districts data/boundaries/geoBoundaries-RWA-ADM2.geojson \
-        --out data/processed/era5land_district_monthly.csv
+Example, from pipeline/ (these are the defaults)
+    python -m dropre_pipeline.district_era5land \
+        --nc-dir ../data/raw/era5land/monthly \
+        --districts ../data/boundaries/geoBoundaries-RWA-ADM2.geojson \
+        --out ../data/processed/era5land_district_monthly.csv
 """
 import argparse
 import csv
@@ -37,14 +36,14 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import data.district_rainfall as dr  # noqa: E402  (same folder: weights and averaging helpers)
+from dropre_pipeline import district_rainfall as dr  # weights and averaging helpers
+from dropre_pipeline.paths import BOUNDARIES_FILE, PROCESSED_DIR, RAW_DIR
 
 # short names used inside CDS NetCDF files
 VAR_T, VAR_TD, VAR_SM1, VAR_SM2 = "t2m", "d2m", "swvl1", "swvl2"
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_NC_DIR = PROJECT_ROOT / "data" / "raw" / "era5land" / "monthly"
-DEFAULT_DISTRICTS = PROJECT_ROOT / "data" / "boundaries" / "geoBoundaries-RWA-ADM2.geojson"
+DEFAULT_NC_DIR = RAW_DIR / "era5land" / "monthly"
+DEFAULT_DISTRICTS = BOUNDARIES_FILE
+DEFAULT_OUT = PROCESSED_DIR / "era5land_district_monthly.csv"
 
 
 # ---------- numeric core (tested without any geospatial libraries) ----------
@@ -161,7 +160,7 @@ def main():
                     help=f"folder with the downloaded .nc files (default: {DEFAULT_NC_DIR})")
     ap.add_argument("--districts", default=DEFAULT_DISTRICTS,
                     help=f"district boundaries (GeoJSON or shapefile; default: {DEFAULT_DISTRICTS})")
-    ap.add_argument("--out", default="data/processed/era5land_district_monthly.csv")
+    ap.add_argument("--out", default=DEFAULT_OUT)
     ap.add_argument("--name-field", default=None, help="column holding district names")
     ap.add_argument("--weights", default=None, help="optional cropland fraction raster")
     ap.add_argument("--expect-districts", type=int, default=30)

@@ -44,7 +44,7 @@ and 25 are retired.
 |---|---|---|
 | 1 | Project setup (folders, pinned pipeline requirements) | Done |
 | 3 | District boundaries (30 polygons, clean joins) | Done |
-| 4 | Rainfall: CHIRPS v3, cropland-weighted district averages | Done |
+| 4 | Rainfall: CHIRPS v3, area-weighted district averages (no cropland weighting) | Done |
 | 5 | ERA5-Land: temperature, humidity, VPD, soil moisture | Done |
 | 6 | Climate indices: ONI and DMI | Done |
 | 7 | Drought labels: monthly SPI/SPEI and season labels | Done |
@@ -75,7 +75,7 @@ and `season`. Raw downloads live in `data/raw/` and are not in git.
 | Source | What it gives | Coverage | Processed file |
 |---|---|---|---|
 | geoBoundaries ADM2 | 30 district polygons | Current districts | `data/boundaries/geoBoundaries-RWA-ADM2.geojson` |
-| CHIRPS v3 | Monthly rainfall (mm), satellite plus gauges, averaged over cropland | 1981-2025, monthly | `data/processed/rainfall_district.csv` |
+| CHIRPS v3 | Monthly rainfall (mm), satellite plus gauges, area-weighted over each district | 1981-2025, monthly | `data/processed/rainfall_district.csv` |
 | ERA5-Land | Temperature, dewpoint, relative humidity, VPD, soil moisture at 0-7 cm and 7-28 cm | 1981-2025, monthly | `data/processed/era5land_district_monthly.csv` |
 | NOAA CPC | Oceanic Niño Index (ONI), El Niño / La Niña state | 1950 - Nov 2026 | `data/processed/climate_indices.csv` |
 | NOAA PSL | Indian Ocean Dipole Mode Index (DMI) | 1870 - May 2026 | `data/processed/climate_indices.csv` |
