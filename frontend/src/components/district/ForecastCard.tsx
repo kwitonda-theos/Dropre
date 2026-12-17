@@ -1,15 +1,14 @@
 import { TIER_STYLES } from "@/components/dashboard/display";
 import { districtForecast, type TargetForecast } from "@/lib/forecast";
-import { format, formatNumber, formatPercent, getMessages } from "@/lib/i18n";
+import { format, formatNumber, formatPercent, type Messages } from "@/lib/i18n";
 import type { Forecast } from "@/types/forecast";
 import { Card } from "./Card";
 
-const t = getMessages();
-const c = t.forecastCard;
-
 const position = (value: number) => `${Math.min(Math.max(value, 0), 1) * 100}%`;
 
-export function ForecastCard({ district, forecast }: { district: string; forecast: Forecast }) {
+export function ForecastCard({ district, forecast, t }: { district: string; forecast: Forecast; t: Messages }) {
+  const c = t.forecastCard;
+  const pct = (value: number) => formatPercent(value, t.locale);
   const { moderate, severe } = districtForecast(district, forecast.rows);
   const { kind, row } = moderate;
 
@@ -28,9 +27,9 @@ export function ForecastCard({ district, forecast }: { district: string; forecas
 
       {row && kind === "noSkill" && (
         <>
-          <p className="mt-3 mb-1 text-5xl font-bold tabular-nums">{formatPercent(row.historical_rate)}</p>
+          <p className="mt-3 mb-1 text-5xl font-bold tabular-nums">{pct(row.historical_rate)}</p>
           <p className="text-sm text-muted">
-            {format(c.noSkillRate, { percent: formatPercent(row.historical_rate) })}
+            {format(c.noSkillRate, { percent: pct(row.historical_rate) })}
           </p>
           <p className="mt-4 rounded bg-surface-sunk px-4 py-3 text-sm">{c.noSkillText}</p>
         </>
@@ -38,12 +37,12 @@ export function ForecastCard({ district, forecast }: { district: string; forecas
 
       {row && kind !== "noSkill" && (
         <>
-          <p className="mt-3 mb-1 text-5xl font-bold tabular-nums">{formatPercent(row.probability)}</p>
+          <p className="mt-3 mb-1 text-5xl font-bold tabular-nums">{pct(row.probability)}</p>
           <p className="text-sm text-muted">
             {format(c.range, {
-              low: formatPercent(row.prob_low),
-              high: formatPercent(row.prob_high),
-              usual: formatPercent(row.historical_rate),
+              low: pct(row.prob_low),
+              high: pct(row.prob_high),
+              usual: pct(row.historical_rate),
             })}
           </p>
           {/* The numbers above say the same; the scale only pictures them. */}
@@ -63,39 +62,41 @@ export function ForecastCard({ district, forecast }: { district: string; forecas
           </div>
           <div aria-hidden="true" className="flex justify-between text-xs text-faint">
             <span>{c.scaleStart}</span>
-            <span>{format(c.scaleUsual, { percent: formatPercent(row.historical_rate) })}</span>
+            <span>{format(c.scaleUsual, { percent: pct(row.historical_rate) })}</span>
             <span>{c.scaleEnd}</span>
           </div>
           {row.historical_rate > 0 && (
             <p className="mt-4 inline-block rounded bg-surface-sunk px-3 py-2 text-sm">
               <b className="block text-lg tabular-nums">
-                {format(c.ratio, { ratio: formatNumber(row.probability / row.historical_rate) })}
+                {format(c.ratio, { ratio: formatNumber(row.probability / row.historical_rate, t.locale) })}
               </b>
             </p>
           )}
         </>
       )}
 
-      <SevereLine severe={severe} />
+      <SevereLine severe={severe} t={t} />
     </Card>
   );
 }
 
-function SevereLine({ severe }: { severe: TargetForecast }) {
-  const line = severeLine(severe);
+function SevereLine({ severe, t }: { severe: TargetForecast; t: Messages }) {
+  const line = severeLine(severe, t);
   return line ? <p className="mt-4 border-t border-border pt-3 text-sm">{line}</p> : null;
 }
 
 /** "Severe drought (SPI ≤ -1.5): ...", or undefined when there is no severe row. */
-export function severeLine({ kind, row }: TargetForecast): string | undefined {
+export function severeLine({ kind, row }: TargetForecast, t: Messages): string | undefined {
   if (!row) return undefined;
+  const c = t.forecastCard;
+  const pct = (value: number) => formatPercent(value, t.locale);
   const value =
     kind === "noSkill"
-      ? format(c.severeNoSkill, { percent: formatPercent(row.historical_rate) })
+      ? format(c.severeNoSkill, { percent: pct(row.historical_rate) })
       : format(c.severeRange, {
-          percent: formatPercent(row.probability),
-          low: formatPercent(row.prob_low),
-          high: formatPercent(row.prob_high),
+          percent: pct(row.probability),
+          low: pct(row.prob_low),
+          high: pct(row.prob_high),
         });
   return format(c.severe, { value });
 }

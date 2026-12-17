@@ -1,11 +1,8 @@
 import { RECENT_MONTHS, recentConditions, type ChartPoint } from "@/lib/district";
-import { format, formatMonth, formatNumber, formatPercent, getMessages } from "@/lib/i18n";
+import { format, formatMonth, formatNumber, formatPercent, type Locale, type Messages } from "@/lib/i18n";
 import type { ClimateMonth } from "@/types/district";
 import type { ReactNode } from "react";
 import { Card } from "./Card";
-
-const t = getMessages();
-const c = t.conditions;
 
 // Chart frame in viewBox units: plot area between the padding and the month labels.
 const W = 240;
@@ -16,7 +13,9 @@ const TOP = 8;
 const BOTTOM = 100;
 
 /** `rows` is undefined when the climate request failed. */
-export function ConditionsCard({ rows, dataAsOf }: { rows: ClimateMonth[] | undefined; dataAsOf: string }) {
+export function ConditionsCard({ rows, dataAsOf, t }: { rows: ClimateMonth[] | undefined; dataAsOf: string; t: Messages }) {
+  const c = t.conditions;
+  const { locale } = t;
   if (!rows) {
     return (
       <Card id="conditions-heading" heading={c.heading}>
@@ -34,33 +33,35 @@ export function ConditionsCard({ rows, dataAsOf }: { rows: ClimateMonth[] | unde
       ) : (
         <div className="grid gap-6 sm:grid-cols-2">
           <Chart
+            t={t}
             title={c.rainTitle}
             unit={c.rainUnit}
             summary={
               latestRain
                 ? format(latestRain.usual === null ? c.rainSummaryNoUsual : c.rainSummary, {
-                    month: formatMonth(latestRain.year, latestRain.month, true),
-                    value: formatNumber(latestRain.value!, 0),
-                    usual: formatNumber(latestRain.usual ?? 0, 0),
+                    month: formatMonth(latestRain.year, latestRain.month, locale, true),
+                    value: formatNumber(latestRain.value!, locale, 0),
+                    usual: formatNumber(latestRain.usual ?? 0, locale, 0),
                   })
                 : c.noData
             }
           >
-            <RainBars points={rain} />
+            <RainBars points={rain} locale={locale} />
           </Chart>
           <Chart
+            t={t}
             title={c.soilTitle}
             unit={c.soilUnit}
             summary={
               latestSoil
                 ? format(c.soilSummary, {
-                    month: formatMonth(latestSoil.year, latestSoil.month, true),
-                    percent: formatPercent(latestSoil.value!),
+                    month: formatMonth(latestSoil.year, latestSoil.month, locale, true),
+                    percent: formatPercent(latestSoil.value!, locale),
                   })
                 : c.noData
             }
           >
-            <SoilLine points={soil} />
+            <SoilLine points={soil} locale={locale} />
           </Chart>
         </div>
       )}
@@ -68,7 +69,8 @@ export function ConditionsCard({ rows, dataAsOf }: { rows: ClimateMonth[] | unde
   );
 }
 
-function Chart({ title, unit, summary, children }: { title: string; unit: string; summary: string; children: ReactNode }) {
+function Chart({ t, title, unit, summary, children }: { t: Messages; title: string; unit: string; summary: string; children: ReactNode }) {
+  const c = t.conditions;
   return (
     <figure className="m-0">
       <h3 className="text-sm font-semibold">{title}</h3>
@@ -88,19 +90,19 @@ function Chart({ title, unit, summary, children }: { title: string; unit: string
 const slot = (count: number) => (RIGHT - LEFT) / count;
 const centre = (index: number, count: number) => LEFT + slot(count) * (index + 0.5);
 
-function MonthLabels({ points }: { points: ChartPoint[] }) {
+function MonthLabels({ points, locale }: { points: ChartPoint[]; locale: Locale }) {
   return (
     <g className="fill-faint" fontSize={9} textAnchor="middle">
       {points.map((point, index) => (
         <text key={index} x={centre(index, points.length)} y={H - 6}>
-          {formatMonth(point.year, point.month)}
+          {formatMonth(point.year, point.month, locale)}
         </text>
       ))}
     </g>
   );
 }
 
-function RainBars({ points }: { points: ChartPoint[] }) {
+function RainBars({ points, locale }: { points: ChartPoint[]; locale: Locale }) {
   const max = Math.max(1, ...points.flatMap((p) => [p.value ?? 0, p.usual ?? 0])) * 1.1;
   const y = (value: number) => BOTTOM - (value / max) * (BOTTOM - TOP);
   const width = slot(points.length) * 0.6;
@@ -123,12 +125,12 @@ function RainBars({ points }: { points: ChartPoint[] }) {
         ),
       )}
       <polyline points={usual} fill="none" strokeWidth={2} strokeDasharray="4 3" className="stroke-faint" />
-      <MonthLabels points={points} />
+      <MonthLabels points={points} locale={locale} />
     </>
   );
 }
 
-function SoilLine({ points }: { points: ChartPoint[] }) {
+function SoilLine({ points, locale }: { points: ChartPoint[]; locale: Locale }) {
   const values = points.flatMap((p) => (p.value === null ? [] : [p.value]));
   const low = Math.min(0.5, ...values) - 0.05;
   const high = Math.max(1.5, ...values) + 0.05;
@@ -157,7 +159,7 @@ function SoilLine({ points }: { points: ChartPoint[] }) {
           <circle key={index} cx={centre(index, points.length)} cy={y(point.value)} r={2.5} className="fill-accent" />
         ),
       )}
-      <MonthLabels points={points} />
+      <MonthLabels points={points} locale={locale} />
     </>
   );
 }

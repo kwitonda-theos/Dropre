@@ -41,7 +41,7 @@ Start with your first real slice of functionality.
 - [x] 20. Track-record page: hits, misses and false alarms against the baselines.
 - [ ] 21. District briefs and Kinyarwanda: one-page downloads in English and Kinyarwanda, plus the Kinyarwanda translation of all screens, checked by a native speaker.
   - [x] 21a. District brief: a print-styled one-page brief per district (English), with a print / save-as-PDF button, linked from the district page.
-  - [ ] 21b. Language switch: Kinyarwanda under a /rw/ path prefix with a draft rw.json for all screens and the brief, marked unreviewed and hidden from users.
+  - [x] 21b. Language switch: Kinyarwanda under a /rw/ path prefix with a draft rw.json for all screens and the brief, and a visible English/Kinyarwanda switch (decided: no draft banner; the native-speaker review follows in 21c).
   - [ ] 21c. Native-speaker review: apply the reviewer's corrections (including season names) and turn Kinyarwanda on for users.
 - [ ] 22. Extra inputs: test seasonal forecasts, vegetation and satellite soil moisture as model inputs, kept only if skill improves.
 - [ ] 23. In-season updates: 10-day dry-spell and onset monitoring that can alert even when the seasonal outlook looks wet.

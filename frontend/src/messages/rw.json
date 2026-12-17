@@ -1,0 +1,302 @@
+{
+  "meta": {
+    "title": "Dropre - Ibyago by'amapfa mu turere",
+    "description": "Iteganyagihe ry'amahirwe y'amapfa mu gihembwe ku turere 30 tw'u Rwanda. Ni inyunganizi mu gufata ibyemezo, si umuburo wemewe."
+  },
+  "nav": {
+    "brand": "Dropre",
+    "label": "Ibice by'ingenzi",
+    "riskMap": "Ikarita y'ibyago",
+    "trackRecord": "Uko byagenze mbere"
+  },
+  "notice": {
+    "strong": "Ni inyunganizi mu gufata ibyemezo, si umuburo wemewe.",
+    "rest": "Umuburo ukomeye wemezwa n'inzobere mu iteganyagihe cyangwa mu buhinzi mbere yo gusangizwa abandi."
+  },
+  "dashboard": {
+    "heading": "Ibyago by'amapfa mu turere",
+    "headingWithSeason": "Ibyago by'amapfa mu turere - {season}",
+    "subtitle": "Amahirwe y'amapfa aturutse ku mvura nke (SPI ≤ -1) muri {months} {year}, yatangajwe mbere y'imvura.",
+    "loading": "Iteganyagihe riraje...",
+    "noForecast": "Nta teganyagihe riratangazwa.",
+    "notFound": "Iryo teganyagihe ntiryabonetse.",
+    "notFoundLink": "Erekana iteganyagihe riheruka",
+    "serviceError": "Serivisi y'iteganyagihe ntisubiza. Ishobora kuba irimo gutangira: ongera ugerageze nyuma y'umunota umwe."
+  },
+  "selector": {
+    "season": "Igihembwe",
+    "issueDate": "Itariki yatangarijweho",
+    "show": "Erekana"
+  },
+  "seasons": {
+    "A": "Igihembwe A · Nzeri-Ukuboza {year}",
+    "B": "Igihembwe B · Werurwe-Gicurasi {year}"
+  },
+  "seasonMonths": {
+    "A": "Nzeri-Ukuboza",
+    "B": "Werurwe-Gicurasi"
+  },
+  "tiers": {
+    "Normal": "Bisanzwe",
+    "Watch": "Kuba maso",
+    "Alert": "Impuruza",
+    "Warning": "Umuburo",
+    "noSkill": "Nta bushobozi",
+    "noData": "Nta makuru"
+  },
+  "map": {
+    "heading": "Uturere 30",
+    "label": "Ikarita y'uturere tw'u Rwanda isize amabara bitewe n'urwego rw'ibyago by'amapfa, {season}, yatangajwe {date}. Imbonerahamwe itanga amakuru amwe.",
+    "districtTitle": "{name}: {tier}, {value}",
+    "historical": "bisanzwe {percent}",
+    "note": "Urwego rugereranya amahirwe yateganyijwe n'uko amapfa asanzwe agaragara muri buri karere (mu myaka yashize)."
+  },
+  "legend": {
+    "heading": "Inzego z'ibyago",
+    "noSkill": "Hagaragazwa uko bisanzwe: iteganyagihe nta bushobozi rifite hano",
+    "noData": "Nta teganyagihe ry'aka karere"
+  },
+  "table": {
+    "heading": "Uturere dukurikije ibyago",
+    "district": "Akarere",
+    "tier": "Urwego",
+    "chance": "Amahirwe"
+  },
+  "footer": {
+    "issued": "Byatangajwe {date}",
+    "dataTo": "Amakuru kugeza {date}",
+    "model": "Moderi {version}",
+    "disclaimer": "Ni inyunganizi mu gufata ibyemezo, si umuburo wemewe."
+  },
+  "notFound": {
+    "heading": "Urupapuro ntirwabonetse",
+    "text": "Nta rupapuro ruri kuri iyi aderesi.",
+    "link": "Jya ku ikarita y'ibyago"
+  },
+  "district": {
+    "title": "{name} - Dropre",
+    "loadingHeading": "Ibyago by'amapfa mu karere",
+    "loading": "Amakuru y'akarere araje...",
+    "breadcrumb": "Inzira",
+    "backToMap": "Subira ku ikarita",
+    "briefLink": "Incamake y'akarere",
+    "subtitle": "{season} · byatangajwe {date}",
+    "noForecast": "Nta teganyagihe riratangazwa.",
+    "notFound": "Iryo teganyagihe ntiryabonetse.",
+    "notFoundLink": "Erekana iteganyagihe riheruka ry'aka karere",
+    "serviceError": "Serivisi y'iteganyagihe ntisubiza. Ishobora kuba irimo gutangira: ongera ugerageze nyuma y'umunota umwe."
+  },
+  "brief": {
+    "title": "Incamake y'akarere ka {name} - Dropre",
+    "heading": "Incamake y'amapfa mu karere · {season}",
+    "toolbar": "Ibikorwa ku incamake",
+    "print": "Capa / bika nka PDF",
+    "backToDistrict": "Subira ku rupapuro rw'akarere",
+    "notFoundLink": "Erekana incamake iheruka y'aka karere",
+    "headline": "{name} ifite amahirwe {percent} yo guhura n'amapfa aturutse ku mvura nke muri iki gihembwe.",
+    "headlineRatio": "Ni hafi inshuro {ratio} z'amahirwe asanzwe ya {usual}.",
+    "headlineUsual": "Amahirwe asanzwe ni {usual}.",
+    "range": "Birashoboka ko biri hagati ya {low} na {high}.",
+    "factsHeading": "Amakuru y'ingenzi",
+    "rainFact": "Imvura, {month}",
+    "rainValue": "{value} mm (bisanzwe {usual} mm)",
+    "rainValueNoUsual": "{value} mm",
+    "soilFact": "Ubuhehere bw'ubutaka, {month}",
+    "soilValue": "{percent} by'ibisanzwe",
+    "howHeading": "Uko bisomwa",
+    "howDrought": "Igihembwe cy'amapfa bivuze ko imvura y'igihembwe iri mu myaka ya gatandatu yumye cyane (SPI -1 cyangwa munsi; amapfa akabije ni SPI -1.5 cyangwa munsi).",
+    "howTiers": "Inzego Bisanzwe, Kuba maso, Impuruza n'Umuburo zigereranya amahirwe y'iki gihembwe n'amahirwe asanzwe y'akarere, kuva ku rwego rwo hasi kugera ku rwo hejuru. \"Nta bushobozi\" bivuze ko iteganyagihe ritarusha uko bisanzwe mu igeragezwa, bityo hagaragazwa uko bisanzwe.",
+    "approvedBy": "Byemejwe gusangizwa na: ____________"
+  },
+  "trackRecord": {
+    "title": "Uko byagenze mbere - Dropre",
+    "heading": "Uko byagenze mbere",
+    "subtitle": "Uko moderi y'iteganyagihe n'uburyo butatu bworoshye byitwaye mu bihembwe byashize, {first}-{last}. Buri tsinda ry'imyaka {block} ryakuweho mu gihe moderi zigiraga ku yindi myaka, kandi moderi zose zasuzumwe ku turere n'ibihembwe bimwe.",
+    "loading": "Amakuru y'uko byagenze araje...",
+    "serviceError": "Serivisi y'iteganyagihe ntisubiza. Ishobora kuba irimo gutangira: ongera ugerageze nyuma y'umunota umwe.",
+    "empty": "Nta makuru y'uko byagenze arahari: moderi ntiziragezwaho.",
+    "howHeading": "Uko bisomwa",
+    "howCall": "Umuburo w'amapfa ni iteganyagihe ry'urwego rw'Impuruza cyangwa hejuru: amahirwe nibura akubye kabiri ayo amapfa asanzwe agaragara mu karere.",
+    "howHit": "Ibyafashwe neza: umuburo w'amapfa mu bihembwe byagize amapfa.",
+    "howMiss": "Ibyacitse: amapfa yabaye nta muburo watanzwe.",
+    "howFalseAlarm": "Imiburo itari yo: umuburo w'amapfa mu bihembwe bitagize amapfa.",
+    "howCorrect": "Ibyemejwe neza ko nta mapfa: nta muburo kandi nta mapfa.",
+    "howSkill": "Ubushobozi bugereranya ukuri kw'amahirwe ya buri moderi n'uko bisanzwe (Brier skill score). Hejuru ya 0% ni ukuri kuruta uko bisanzwe; 0% cyangwa munsi bivuze nta bushobozi.",
+    "howHistorical": "Uko bisanzwe ntibijya bitanga umuburo w'amapfa, bityo buri gihe bigira 0 byafashwe neza na 0 imiburo itari yo.",
+    "targets": {
+      "moderate": "Amapfa asanzwe (SPI ≤ -1)",
+      "severe": "Amapfa akabije (SPI ≤ -1.5)"
+    },
+    "seasons": {
+      "A": "Igihembwe A · Nzeri-Ukuboza",
+      "B": "Igihembwe B · Werurwe-Gicurasi"
+    },
+    "tested": "Hasuzumwe uturere n'ibihembwe {n}, muri byo {events} byagize amapfa.",
+    "caught": "Moderi y'iteganyagihe yafashe amapfa {hits} kuri {events}.",
+    "model": "Moderi",
+    "hits": "Byafashwe neza",
+    "misses": "Byacitse",
+    "falseAlarms": "Imiburo itari yo",
+    "correctNegatives": "Nta muburo, nta mapfa",
+    "skill": "Ubushobozi ugereranyije n'uko bisanzwe",
+    "noResult": "Nta gisubizo",
+    "noSkillNote": "Moderi y'iteganyagihe ntiyarushije uko bisanzwe muri iki gihembwe, bityo iteganyagihe ryatangajwe rigaragaza uko bisanzwe kandi ntiritanga umuburo w'amapfa. Igisubizo cy'igeragezwa rya moderi kigaragazwa nk'icyitegererezo.",
+    "models": {
+      "random_forest": "Moderi y'iteganyagihe ya Dropre",
+      "persistence": "Gusubiramo (igihembwe gishize gisubiwemo)",
+      "logistic": "Logistic regression",
+      "historical_rate": "Uko bisanzwe"
+    }
+  },
+  "forecastCard": {
+    "heading": "Amahirwe y'amapfa muri iki gihembwe",
+    "definition": "Amahirwe y'amapfa aturutse ku mvura nke (SPI ≤ -1) muri {months} {year}.",
+    "range": "Birashoboka hagati ya {low}-{high} · uko bisanzwe {usual}",
+    "ratio": "Inshuro {ratio} z'amahirwe asanzwe",
+    "scaleStart": "0%",
+    "scaleUsual": "bisanzwe {percent}",
+    "scaleEnd": "100%",
+    "noSkillRate": "Uko bisanzwe: amapfa yabaye mu bihembwe bigera kuri {percent} byashize.",
+    "noSkillText": "Mu igeragezwa, moderi ntiyarushije uko bisanzwe kuri aka karere n'iki gihembwe, bityo nta teganyagihe rigaragazwa. Koresha uko bisanzwe mu igenamigambi.",
+    "noData": "Nta teganyagihe ry'aka karere muri iri tangazwa.",
+    "severe": "Amapfa akabije (SPI ≤ -1.5): {value}",
+    "severeRange": "{percent} (birashoboka {low}-{high})",
+    "severeNoSkill": "uko bisanzwe {percent}, moderi nta bushobozi ifite hano"
+  },
+  "action": {
+    "heading": "Ibyo gukora",
+    "draft": "Inama z'agateganyo z'uru rwego n'iki gihembwe, ntiziremezwa n'inzobere mu buhinzi. Si umuburo wemewe.",
+    "noData": "Nta nama itangwa iyo nta teganyagihe rihari."
+  },
+  "actions": {
+    "A": {
+      "Normal": {
+        "headline": "Tegura Igihembwe A gisanzwe.",
+        "items": [
+          "Kurikiza inama zisanzwe zo gutera no gukoresha inyongeramusaruro.",
+          "Komeza ukurikirane iteganyagihe rishya n'imvura igwa mu gihembwe."
+        ]
+      },
+      "Watch": {
+        "headline": "Witegure ko Igihembwe A gishobora kuba cyumye kuruta uko bisanzwe.",
+        "items": [
+          "Reba ko imbuto zihanganira amapfa zihari zo gutanga.",
+          "Shishikariza abahinzi gutera imvura ya mbere yizewe imaze kugwa.",
+          "Kurikirana neza iteganyagihe rishya n'imvura igwa."
+        ]
+      },
+      "Alert": {
+        "headline": "Tegura Igihembwe A gishobora kuba cyumye kuruta uko bisanzwe.",
+        "items": [
+          "Shyira imbere imbuto zihanganira amapfa mu gutanga inyongeramusaruro.",
+          "Gira inama abahinzi yo gutera imvura ya mbere yizewe imaze kugwa.",
+          "Reba ko uburyo buto bwo kuhira n'aho bafata amazi y'imvura biteguye.",
+          "Sangiza iyi teganyagihe abashinzwe gukumira ibiza mu karere."
+        ]
+      },
+      "Warning": {
+        "headline": "Tegura amapfa ashoboka cyane mu Gihembwe A.",
+        "items": [
+          "Tegura n'abahinzi ibihingwa bihanganira amapfa n'ibyera vuba.",
+          "Genzura aho kuhira n'aho bafata amazi y'imvura n'aho amazi aturuka.",
+          "Saba abashinzwe gukumira ibiza gutegura ububiko bw'ubutabazi.",
+          "Kurikirana neza iteganyagihe rishya n'imvura igwa."
+        ]
+      },
+      "noSkill": {
+        "headline": "Tegura Igihembwe A gisanzwe.",
+        "items": [
+          "Iteganyagihe nta cyo ryongeraho hano: tegura ukurikije uko amapfa asanzwe agaragara.",
+          "Kurikiza inama zisanzwe z'igihembwe kandi ukurikirane iteganyagihe rishya."
+        ]
+      }
+    },
+    "B": {
+      "Normal": {
+        "headline": "Tegura Igihembwe B gisanzwe.",
+        "items": [
+          "Kurikiza inama zisanzwe zo gutera no gukoresha inyongeramusaruro.",
+          "Komeza ukurikirane iteganyagihe rishya n'imvura igwa mu gihembwe."
+        ]
+      },
+      "Watch": {
+        "headline": "Witegure ko Igihembwe B gishobora kuba cyumye kuruta uko bisanzwe.",
+        "items": [
+          "Reba ko imbuto zihanganira amapfa zihari zo gutanga.",
+          "Shishikariza abahinzi gutera imvura ya mbere yizewe imaze kugwa.",
+          "Kurikirana neza iteganyagihe rishya n'imvura igwa."
+        ]
+      },
+      "Alert": {
+        "headline": "Tegura Igihembwe B gishobora kuba cyumye kuruta uko bisanzwe.",
+        "items": [
+          "Shyira imbere imbuto zihanganira amapfa mu gutanga inyongeramusaruro.",
+          "Gira inama abahinzi yo gutera imvura ya mbere yizewe imaze kugwa.",
+          "Reba ko uburyo buto bwo kuhira n'aho bafata amazi y'imvura biteguye.",
+          "Sangiza iyi teganyagihe abashinzwe gukumira ibiza mu karere."
+        ]
+      },
+      "Warning": {
+        "headline": "Tegura amapfa ashoboka cyane mu Gihembwe B.",
+        "items": [
+          "Tegura n'abahinzi ibihingwa bihanganira amapfa n'ibyera vuba.",
+          "Genzura aho kuhira n'aho bafata amazi y'imvura n'aho amazi aturuka.",
+          "Saba abashinzwe gukumira ibiza gutegura ububiko bw'ubutabazi.",
+          "Kurikirana neza iteganyagihe rishya n'imvura igwa."
+        ]
+      },
+      "noSkill": {
+        "headline": "Tegura Igihembwe B gisanzwe.",
+        "items": [
+          "Iteganyagihe nta cyo ryongeraho hano: tegura ukurikije uko amapfa asanzwe agaragara.",
+          "Kurikiza inama zisanzwe z'igihembwe kandi ukurikirane iteganyagihe rishya."
+        ]
+      }
+    }
+  },
+  "conditions": {
+    "heading": "Uko ibihe byifashe vuba aha",
+    "rainTitle": "Imvura",
+    "rainUnit": "mm ku kwezi",
+    "soilTitle": "Ubuhehere bw'ubutaka",
+    "soilUnit": "igice cyo hejuru, % by'ibisanzwe",
+    "observed": "Byagaragaye",
+    "usual": "Bisanzwe",
+    "rainSummary": "{month}: {value} mm, bisanzwe {usual} mm.",
+    "rainSummaryNoUsual": "{month}: {value} mm.",
+    "soilSummary": "{month}: {percent} by'ibisanzwe.",
+    "noData": "Nta makuru ya vuba y'aka karere.",
+    "error": "Amakuru y'uko ibihe byifashe ntiyabonetse. Ongera ugerageze nyuma y'umunota umwe."
+  },
+  "vulnerability": {
+    "heading": "Intege nke zisanzwe",
+    "susceptibility": "Ibyago byo kwibasirwa n'amapfa",
+    "susceptibilityValue": "{percent} by'akarere biri ku rwego rwo hejuru cyangwa rwo hejuru cyane (atlas y'ibyago {year})",
+    "notPublished": "Ntibyatangajwe muri atlas y'ibyago",
+    "irrigation": "Abahinzi buhira",
+    "irrigationValue": "{percent} by'abahinzi (ubushakashatsi ku buhinzi {year})",
+    "crops": "Ibihingwa by'ingenzi by'Igihembwe {season}",
+    "note": "Bigaragazwa bitandukanye n'iteganyagihe: bisobanura uko amapfa yagira ingaruka zikomeye, si amahirwe yo kuba.",
+    "noData": "Nta makuru y'intege nke y'aka karere n'iki gihembwe.",
+    "error": "Amakuru y'intege nke ntiyabonetse. Ongera ugerageze nyuma y'umunota umwe."
+  },
+  "crops": {
+    "banana": "Urutoki",
+    "beans": "Ibishyimbo",
+    "cassava": "Imyumbati",
+    "irish_potato": "Ibirayi",
+    "maize": "Ibigori",
+    "paddy_rice": "Umuceri",
+    "sorghum": "Amasaka",
+    "soybeans": "Soya",
+    "sweet_potato": "Ibijumba",
+    "vegetables": "Imboga"
+  },
+  "provinces": {
+    "Eastern": "Iburasirazuba",
+    "Northern": "Amajyaruguru",
+    "Southern": "Amajyepfo",
+    "Western": "Iburengerazuba",
+    "Kigali City": "Umujyi wa Kigali"
+  }
+}

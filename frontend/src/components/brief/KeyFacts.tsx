@@ -1,17 +1,9 @@
 import { RECENT_MONTHS, recentConditions } from "@/lib/district";
-import { format, formatMonth, formatNumber, formatPercent, getMessages } from "@/lib/i18n";
+import { cropName } from "@/components/district/VulnerabilityCard";
+import { format, formatMonth, formatNumber, formatPercent, type Messages } from "@/lib/i18n";
 import type { ClimateMonth, Vulnerability } from "@/types/district";
 import type { Season } from "@/types/forecast";
 import type { ReactNode } from "react";
-
-const t = getMessages();
-const b = t.brief;
-const c = t.conditions;
-const v = t.vulnerability;
-
-function cropName(crop: string): string {
-  return crop in t.crops ? t.crops[crop as keyof typeof t.crops] : crop;
-}
 
 /**
  * Recent conditions and structural vulnerability as label-value rows.
@@ -22,21 +14,23 @@ export function KeyFacts({
   vulnerability,
   dataAsOf,
   season,
+  t,
 }: {
   climate: ClimateMonth[] | undefined;
   vulnerability: Vulnerability[] | undefined;
   dataAsOf: string;
   season: Season;
+  t: Messages;
 }) {
   return (
     <section aria-labelledby="facts-heading">
       <h2 id="facts-heading" className="mb-2 border-b border-border pb-1 text-sm font-semibold uppercase tracking-wide text-muted">
-        {b.factsHeading}
+        {t.brief.factsHeading}
       </h2>
       <table className="w-full border-collapse text-sm">
         <tbody>
-          <ConditionRows climate={climate} dataAsOf={dataAsOf} />
-          <VulnerabilityRows vulnerability={vulnerability} season={season} />
+          <ConditionRows climate={climate} dataAsOf={dataAsOf} t={t} />
+          <VulnerabilityRows vulnerability={vulnerability} season={season} t={t} />
         </tbody>
       </table>
     </section>
@@ -64,30 +58,40 @@ function Message({ children }: { children: string }) {
   );
 }
 
-function ConditionRows({ climate, dataAsOf }: { climate: ClimateMonth[] | undefined; dataAsOf: string }) {
+function ConditionRows({ climate, dataAsOf, t }: { climate: ClimateMonth[] | undefined; dataAsOf: string; t: Messages }) {
+  const { brief: b, conditions: c, locale } = t;
   if (!climate) return <Message>{c.error}</Message>;
   const { latestRain, latestSoil } = recentConditions(climate, dataAsOf, RECENT_MONTHS);
   if (!latestRain && !latestSoil) return <Message>{c.noData}</Message>;
   return (
     <>
       {latestRain && (
-        <Row label={format(b.rainFact, { month: formatMonth(latestRain.year, latestRain.month, true) })}>
+        <Row label={format(b.rainFact, { month: formatMonth(latestRain.year, latestRain.month, locale, true) })}>
           {format(latestRain.usual === null ? b.rainValueNoUsual : b.rainValue, {
-            value: formatNumber(latestRain.value!, 0),
-            usual: formatNumber(latestRain.usual ?? 0, 0),
+            value: formatNumber(latestRain.value!, locale, 0),
+            usual: formatNumber(latestRain.usual ?? 0, locale, 0),
           })}
         </Row>
       )}
       {latestSoil && (
-        <Row label={format(b.soilFact, { month: formatMonth(latestSoil.year, latestSoil.month, true) })}>
-          {format(b.soilValue, { percent: formatPercent(latestSoil.value!) })}
+        <Row label={format(b.soilFact, { month: formatMonth(latestSoil.year, latestSoil.month, locale, true) })}>
+          {format(b.soilValue, { percent: formatPercent(latestSoil.value!, locale) })}
         </Row>
       )}
     </>
   );
 }
 
-function VulnerabilityRows({ vulnerability, season }: { vulnerability: Vulnerability[] | undefined; season: Season }) {
+function VulnerabilityRows({
+  vulnerability,
+  season,
+  t,
+}: {
+  vulnerability: Vulnerability[] | undefined;
+  season: Season;
+  t: Messages;
+}) {
+  const v = t.vulnerability;
   if (!vulnerability) return <Message>{v.error}</Message>;
   const row = vulnerability.find((r) => r.season === season);
   if (!row) return <Message>{v.noData}</Message>;
@@ -97,17 +101,17 @@ function VulnerabilityRows({ vulnerability, season }: { vulnerability: Vulnerabi
         {row.drought_susceptibility_share === null
           ? v.notPublished
           : format(v.susceptibilityValue, {
-              percent: formatPercent(row.drought_susceptibility_share),
+              percent: formatPercent(row.drought_susceptibility_share, t.locale),
               year: row.atlas_year,
             })}
       </Row>
       <Row label={v.irrigation}>
         {format(v.irrigationValue, {
-          percent: formatPercent(row.irrigating_farmers_share, 1),
+          percent: formatPercent(row.irrigating_farmers_share, t.locale, 1),
           year: row.irrigation_sas_year,
         })}
       </Row>
-      <Row label={format(v.crops, { season })}>{row.main_crops.map(cropName).join(", ")}</Row>
+      <Row label={format(v.crops, { season })}>{row.main_crops.map((crop) => cropName(crop, t)).join(", ")}</Row>
     </>
   );
 }

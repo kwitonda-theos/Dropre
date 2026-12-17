@@ -29,11 +29,11 @@ export function ResultsTable({ table, t }: { table: TrackTable; t: Messages }) {
       </div>
       {table.n !== undefined && table.nEvents !== undefined && (
         <p className="text-sm text-muted">
-          {format(tr.tested, { n: formatNumber(table.n, 0), events: formatNumber(table.nEvents, 0) })}
+          {format(tr.tested, { n: formatNumber(table.n, t.locale, 0), events: formatNumber(table.nEvents, t.locale, 0) })}
           {forecast && (
             <>
               {" "}
-              {format(tr.caught, { hits: formatNumber(forecast.hits, 0), events: formatNumber(forecast.n_events, 0) })}
+              {format(tr.caught, { hits: formatNumber(forecast.hits, t.locale, 0), events: formatNumber(forecast.n_events, t.locale, 0) })}
             </>
           )}
         </p>
@@ -64,11 +64,11 @@ export function ResultsTable({ table, t }: { table: TrackTable; t: Messages }) {
                   <>
                     {COUNTS.map((key) => (
                       <td key={key} className="py-1.5 pl-2 text-right tabular-nums">
-                        {formatNumber(result[key], 0)}
+                        {formatNumber(result[key], t.locale, 0)}
                       </td>
                     ))}
                     <td className="py-1.5 pl-2 text-right tabular-nums">
-                      {result.brier_skill_score === null ? "—" : formatSignedPercent(result.brier_skill_score)}
+                      {result.brier_skill_score === null ? "—" : formatSignedPercent(result.brier_skill_score, t.locale)}
                     </td>
                   </>
                 ) : (

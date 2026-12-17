@@ -42,7 +42,7 @@ export function DistrictMap({ map, displays, label, selection, t }: DistrictMapP
           const display = byName.get(shape.name) ?? noData(shape.name);
           const value = displayValue(display, t);
           return (
-            <a key={shape.name} href={districtHref(shape.name, selection)} tabIndex={-1}>
+            <a key={shape.name} href={districtHref(t.locale, shape.name, selection)} tabIndex={-1}>
               <path
                 d={shape.path}
                 fillRule="evenodd"
@@ -72,7 +72,7 @@ export function DistrictMap({ map, displays, label, selection, t }: DistrictMapP
           const small = shape.area < SMALL_AREA;
           const value = displayValue(display, t);
           return (
-            <a key={shape.name} href={districtHref(shape.name, selection)} tabIndex={-1}>
+            <a key={shape.name} href={districtHref(t.locale, shape.name, selection)} tabIndex={-1}>
               <text
                 x={shape.labelX}
                 y={shape.labelY}

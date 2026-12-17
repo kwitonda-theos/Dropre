@@ -1,9 +1,7 @@
 import type { DisplayKind } from "@/lib/forecast";
-import { getMessages } from "@/lib/i18n";
+import type { Messages } from "@/lib/i18n";
 import type { Season } from "@/types/forecast";
 import { Card } from "./Card";
-
-const t = getMessages();
 
 const BORDER: Record<DisplayKind, string> = {
   Normal: "border-tier-normal-ink",
@@ -15,7 +13,7 @@ const BORDER: Record<DisplayKind, string> = {
 };
 
 /** Fixed guidance per season and tier (or no skill), never written per district. */
-export function ActionCard({ season, kind }: { season: Season; kind: DisplayKind }) {
+export function ActionCard({ season, kind, t }: { season: Season; kind: DisplayKind; t: Messages }) {
   const action = kind === "noData" ? undefined : t.actions[season][kind];
   return (
     <Card id="action-heading" heading={t.action.heading}>

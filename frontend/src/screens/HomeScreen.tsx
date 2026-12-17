@@ -9,39 +9,41 @@ import { Notice } from "@/components/layout/Notice";
 import { Shell } from "@/components/layout/Shell";
 import { ApiError, getDistrictMap, getForecast, listForecasts } from "@/lib/api";
 import { districtDisplays, resolveSelection, seasonKey, single } from "@/lib/forecast";
-import { format, formatDate, getMessages } from "@/lib/i18n";
+import { format, formatDate, getMessages, localePath, type Locale, type Messages } from "@/lib/i18n";
 import type { Forecast } from "@/types/forecast";
 
-const t = getMessages();
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-export default function Home({ searchParams }: PageProps<"/">) {
+/** The risk map: `/` in English, `/rw` in Kinyarwanda. */
+export function HomeScreen({ locale, searchParams }: { locale: Locale; searchParams: SearchParams }) {
+  const t = getMessages(locale);
   return (
-    <Suspense fallback={<Shell heading={t.dashboard.heading}>{t.dashboard.loading}</Shell>}>
-      <Dashboard searchParams={searchParams} />
+    <Suspense fallback={<Shell heading={t.dashboard.heading} t={t}>{t.dashboard.loading}</Shell>}>
+      <Dashboard searchParams={searchParams} t={t} />
     </Suspense>
   );
 }
 
-async function Dashboard({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
+async function Dashboard({ searchParams, t }: { searchParams: SearchParams; t: Messages }) {
   const params = await searchParams;
 
   let summaries;
   try {
     summaries = await listForecasts();
   } catch (error) {
-    if (error instanceof ApiError) return <ServiceError />;
+    if (error instanceof ApiError) return <ServiceError t={t} />;
     throw error;
   }
 
   const selection = resolveSelection(summaries, single(params.season), single(params.issued));
   if (selection.kind === "empty") {
-    return <Shell heading={t.dashboard.heading}>{t.dashboard.noForecast}</Shell>;
+    return <Shell heading={t.dashboard.heading} t={t}>{t.dashboard.noForecast}</Shell>;
   }
   if (selection.kind === "notFound") {
     return (
-      <Shell heading={t.dashboard.heading}>
+      <Shell heading={t.dashboard.heading} t={t}>
         {t.dashboard.notFound}{" "}
-        <Link href="/" className="text-accent underline">
+        <Link href={localePath(t.locale, "/")} className="text-accent underline">
           {t.dashboard.notFoundLink}
         </Link>
       </Shell>
@@ -53,7 +55,7 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/">, "searchParams">)
   try {
     [forecast, map] = await Promise.all([getForecast(selection.summary), getDistrictMap()]);
   } catch (error) {
-    if (error instanceof ApiError) return <ServiceError />;
+    if (error instanceof ApiError) return <ServiceError t={t} />;
     throw error;
   }
 
@@ -85,7 +87,7 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/">, "searchParams">)
             t={t}
           />
         </div>
-        <Notice />
+        <Notice t={t} />
         <div className="grid items-start gap-6 lg:grid-cols-[1fr_300px]">
           <section
             aria-labelledby="map-heading"
@@ -100,7 +102,7 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/">, "searchParams">)
             <DistrictMap
               map={map}
               displays={displays}
-              label={format(t.map.label, { season: seasonName, date: formatDate(issue_date) })}
+              label={format(t.map.label, { season: seasonName, date: formatDate(issue_date, t.locale) })}
               selection={query}
               t={t}
             />
@@ -111,11 +113,11 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/">, "searchParams">)
           </aside>
         </div>
       </main>
-      <Footer forecast={forecast} />
+      <Footer forecast={forecast} t={t} />
     </>
   );
 }
 
-function ServiceError() {
-  return <Shell heading={t.dashboard.heading}>{t.dashboard.serviceError}</Shell>;
+function ServiceError({ t }: { t: Messages }) {
+  return <Shell heading={t.dashboard.heading} t={t}>{t.dashboard.serviceError}</Shell>;
 }

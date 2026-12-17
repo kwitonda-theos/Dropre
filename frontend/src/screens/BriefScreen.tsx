@@ -9,14 +9,15 @@ import { Shell } from "@/components/layout/Shell";
 import { ApiError } from "@/lib/api";
 import { findDistrict, loadDistrictPage } from "@/lib/districtPage";
 import { briefHref, districtForecast, districtHref, seasonKey } from "@/lib/forecast";
-import { format, formatDate, getMessages } from "@/lib/i18n";
+import { format, formatDate, getMessages, type Locale, type Messages } from "@/lib/i18n";
 
-const t = getMessages();
-const b = t.brief;
+type Props = {
+  params: Promise<{ district: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
-type Props = PageProps<"/districts/[district]/brief">;
-
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function briefMetadata(locale: Locale, { params }: Pick<Props, "params">): Promise<Metadata> {
+  const b = getMessages(locale).brief;
   try {
     const district = await findDistrict((await params).district);
     return district ? { title: format(b.title, { name: district.name }) } : {};
@@ -26,40 +27,47 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default function BriefPage({ params, searchParams }: Props) {
+/** A district's printable one-page brief. */
+export function BriefScreen({ locale, params, searchParams }: Props & { locale: Locale }) {
+  const t = getMessages(locale);
   return (
-    <Suspense fallback={<Shell heading={t.district.loadingHeading}>{t.district.loading}</Shell>}>
-      <BriefView params={params} searchParams={searchParams} />
+    <Suspense fallback={<Shell heading={t.district.loadingHeading} t={t}>{t.district.loading}</Shell>}>
+      <BriefView params={params} searchParams={searchParams} t={t} />
     </Suspense>
   );
 }
 
-async function BriefView({ params, searchParams }: Props) {
+async function BriefView({ params, searchParams, t }: Props & { t: Messages }) {
+  const { brief: b, locale } = t;
   const data = await loadDistrictPage((await params).district, await searchParams);
   if (data.kind === "unknownDistrict") notFound();
   if (data.kind === "serviceError") {
-    return <Shell heading={data.district?.name ?? t.district.loadingHeading}>{t.district.serviceError}</Shell>;
+    return (
+      <Shell heading={data.district?.name ?? t.district.loadingHeading} t={t}>
+        {t.district.serviceError}
+      </Shell>
+    );
   }
   const { district } = data;
   const backLink = (
     <p className="mb-2 text-sm">
-      <Link href={districtHref(district.name)} className="text-accent underline">
+      <Link href={districtHref(locale, district.name)} className="text-accent underline">
         {b.backToDistrict}
       </Link>
     </p>
   );
   if (data.kind === "empty") {
     return (
-      <Shell heading={district.name} above={backLink}>
+      <Shell heading={district.name} above={backLink} t={t}>
         {t.district.noForecast}
       </Shell>
     );
   }
   if (data.kind === "notFound") {
     return (
-      <Shell heading={district.name} above={backLink}>
+      <Shell heading={district.name} above={backLink} t={t}>
         {t.district.notFound}{" "}
-        <Link href={briefHref(district.name)} className="text-accent underline">
+        <Link href={briefHref(locale, district.name)} className="text-accent underline">
           {b.notFoundLink}
         </Link>
       </Shell>
@@ -74,7 +82,7 @@ async function BriefView({ params, searchParams }: Props) {
   return (
     <main className="mx-auto w-full max-w-[210mm] flex-1 px-4 py-6 print:max-w-none print:p-0">
       <nav aria-label={b.toolbar} className="mb-4 flex items-center gap-4 text-sm print:hidden">
-        <Link href={districtHref(district.name, selected)} className="text-accent underline">
+        <Link href={districtHref(locale, district.name, selected)} className="text-accent underline">
           {b.backToDistrict}
         </Link>
         <span className="ml-auto">
@@ -94,7 +102,7 @@ async function BriefView({ params, searchParams }: Props) {
           <p className="text-right font-bold text-accent">
             {t.nav.brand}
             <small className="block font-normal text-muted">
-              {format(t.footer.issued, { date: formatDate(forecast.issue_date) })}
+              {format(t.footer.issued, { date: formatDate(forecast.issue_date, locale) })}
             </small>
           </p>
         </header>
@@ -103,7 +111,7 @@ async function BriefView({ params, searchParams }: Props) {
           <strong>{t.notice.strong}</strong> {t.notice.rest}
         </p>
 
-        <BriefHeadline district={district.name} forecast={forecast} />
+        <BriefHeadline district={district.name} forecast={forecast} t={t} />
 
         <div className="grid grid-cols-2 gap-5">
           <section aria-labelledby="brief-action-heading">
@@ -134,6 +142,7 @@ async function BriefView({ params, searchParams }: Props) {
             vulnerability={vulnerability}
             dataAsOf={forecast.data_as_of}
             season={forecast.season}
+            t={t}
           />
         </div>
 
@@ -149,7 +158,7 @@ async function BriefView({ params, searchParams }: Props) {
         </section>
 
         <footer className="mt-2 flex flex-wrap justify-between gap-4 border-t border-border pt-2 text-xs text-muted">
-          <span>{format(t.footer.dataTo, { date: formatDate(forecast.data_as_of) })}</span>
+          <span>{format(t.footer.dataTo, { date: formatDate(forecast.data_as_of, locale) })}</span>
           <span>{format(t.footer.model, { version: forecast.model_version })}</span>
           <span>{b.approvedBy}</span>
         </footer>

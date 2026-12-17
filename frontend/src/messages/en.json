@@ -291,5 +291,12 @@
     "soybeans": "Soybeans",
     "sweet_potato": "Sweet potato",
     "vegetables": "Vegetables"
+  },
+  "provinces": {
+    "Eastern": "Eastern",
+    "Northern": "Northern",
+    "Southern": "Southern",
+    "Western": "Western",
+    "Kigali City": "Kigali City"
   }
 }

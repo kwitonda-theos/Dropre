@@ -30,7 +30,7 @@ export function DistrictTable({ displays, selection, t }: DistrictTableProps) {
           {displays.map((display) => (
             <tr key={display.name} className="border-t border-border">
               <th scope="row" className="py-1.5 text-left font-normal">
-                <Link href={districtHref(display.name, selection)} className="text-accent underline">
+                <Link href={districtHref(t.locale, display.name, selection)} className="text-accent underline">
                   {display.name}
                 </Link>
               </th>

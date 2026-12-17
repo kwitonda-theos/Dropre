@@ -18,6 +18,6 @@ export const DISPLAY_KINDS: DisplayKind[] = ["Normal", "Watch", "Alert", "Warnin
 /** "44%", "hist. 16%" where the model has no skill, or "" when there is no data. */
 export function displayValue(display: DistrictDisplay, t: Messages): string {
   if (display.value === null) return "";
-  const percent = formatPercent(display.value);
+  const percent = formatPercent(display.value, t.locale);
   return display.kind === "noSkill" ? format(t.map.historical, { percent }) : percent;
 }

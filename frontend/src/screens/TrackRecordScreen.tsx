@@ -6,37 +6,40 @@ import { Notice } from "@/components/layout/Notice";
 import { Shell } from "@/components/layout/Shell";
 import { ResultsTable } from "@/components/track-record/ResultsTable";
 import { ApiError, getEvaluation } from "@/lib/api";
-import { format, getMessages } from "@/lib/i18n";
+import { format, getMessages, type Locale, type Messages } from "@/lib/i18n";
 import { hasTrackRecord, testedYears, trackTables } from "@/lib/trackRecord";
 import type { Evaluation } from "@/types/evaluation";
 import type { Target } from "@/types/forecast";
 
-const t = getMessages();
-const tr = t.trackRecord;
+export function trackRecordMetadata(locale: Locale): Metadata {
+  return { title: getMessages(locale).trackRecord.title };
+}
 
-export const metadata: Metadata = { title: tr.title };
-
-export default function TrackRecordPage() {
+/** Hits, misses and false alarms against the baselines. */
+export function TrackRecordScreen({ locale }: { locale: Locale }) {
+  const t = getMessages(locale);
+  const tr = t.trackRecord;
   return (
-    <Suspense fallback={<Shell heading={tr.heading}>{tr.loading}</Shell>}>
-      <TrackRecord />
+    <Suspense fallback={<Shell heading={tr.heading} t={t}>{tr.loading}</Shell>}>
+      <TrackRecord t={t} />
     </Suspense>
   );
 }
 
-async function TrackRecord() {
+async function TrackRecord({ t }: { t: Messages }) {
+  const tr = t.trackRecord;
   // The results come from the backend at request time, never from the build.
   await connection();
   let evaluation: Evaluation;
   try {
     evaluation = await getEvaluation();
   } catch (error) {
-    if (error instanceof ApiError) return <Shell heading={tr.heading}>{tr.serviceError}</Shell>;
+    if (error instanceof ApiError) return <Shell heading={tr.heading} t={t}>{tr.serviceError}</Shell>;
     throw error;
   }
 
   const tables = trackTables(evaluation.results);
-  if (!hasTrackRecord(tables)) return <Shell heading={tr.heading}>{tr.empty}</Shell>;
+  if (!hasTrackRecord(tables)) return <Shell heading={tr.heading} t={t}>{tr.empty}</Shell>;
 
   const years = testedYears(evaluation.split);
   const targets: Target[] = ["moderate", "severe"];
@@ -50,7 +53,7 @@ async function TrackRecord() {
             {format(tr.subtitle, { first: years.first, last: years.last, block: evaluation.split.block_years })}
           </p>
         )}
-        <Notice />
+        <Notice t={t} />
         <section
           aria-labelledby="how-to-read"
           className="mb-6 rounded border border-border bg-surface p-5 shadow-card break-inside-avoid"
@@ -84,7 +87,7 @@ async function TrackRecord() {
           </section>
         ))}
       </main>
-      <Footer />
+      <Footer t={t} />
     </>
   );
 }

@@ -1,4 +1,5 @@
 // Pure rules for choosing a forecast from the URL and showing each district.
+import { localePath, type Locale } from "@/lib/i18n";
 import type { ForecastRow, ForecastSummary, Season, Target, Tier } from "@/types/forecast";
 
 export interface SeasonOption {
@@ -139,12 +140,12 @@ export function selectionQuery(selection?: { season: string; issued: string }): 
   return selection ? `?${new URLSearchParams(selection)}` : "";
 }
 
-/** Link to a district page, keeping the selected forecast. */
-export function districtHref(name: string, selection?: { season: string; issued: string }): string {
-  return `/districts/${encodeURIComponent(name)}${selectionQuery(selection)}`;
+/** Link to a district page in the given language, keeping the selected forecast. */
+export function districtHref(locale: Locale, name: string, selection?: { season: string; issued: string }): string {
+  return localePath(locale, `/districts/${encodeURIComponent(name)}${selectionQuery(selection)}`);
 }
 
-/** Link to a district's printable brief, keeping the selected forecast. */
-export function briefHref(name: string, selection?: { season: string; issued: string }): string {
-  return `/districts/${encodeURIComponent(name)}/brief${selectionQuery(selection)}`;
+/** Link to a district's printable brief in the given language, keeping the selected forecast. */
+export function briefHref(locale: Locale, name: string, selection?: { season: string; issued: string }): string {
+  return localePath(locale, `/districts/${encodeURIComponent(name)}/brief${selectionQuery(selection)}`);
 }
