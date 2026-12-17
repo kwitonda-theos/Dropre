@@ -11,7 +11,6 @@ export type Messages = typeof en & { locale: Locale };
 // key missing from rw.json, and `en satisfies typeof rw` on an extra one.
 const MESSAGES: Record<Locale, Messages> = {
   en: { ...(en satisfies typeof rw), locale: "en" },
-  // Draft by Claude, awaiting native-speaker review (feature 21c): see messages/README.md.
   rw: { ...(rw satisfies typeof en), locale: "rw" },
 };
 
