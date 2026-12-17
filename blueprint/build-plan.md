@@ -38,7 +38,7 @@ Start with your first real slice of functionality.
 - [x] 26. Forecast API: FastAPI backend serves the archived forecast files, district data and evaluation results to the frontend.
 - [x] 18. Dashboard map: 30 districts coloured by risk tier, with season and issue-date selectors, with all text in translation files (English first).
 - [x] 19. District pages: probability and range, recent conditions, vulnerability and suggested action.
-- [ ] 20. Track-record page: hits, misses and false alarms against the baselines.
+- [x] 20. Track-record page: hits, misses and false alarms against the baselines.
 - [ ] 21. District briefs and Kinyarwanda: one-page downloads in English and Kinyarwanda, plus the Kinyarwanda translation of all screens, checked by a native speaker.
 - [ ] 22. Extra inputs: test seasonal forecasts, vegetation and satellite soil moisture as model inputs, kept only if skill improves.
 - [ ] 23. In-season updates: 10-day dry-spell and onset monitoring that can alert even when the seasonal outlook looks wet.

@@ -6,7 +6,8 @@
   "nav": {
     "brand": "Dropre",
     "label": "Main",
-    "riskMap": "Risk map"
+    "riskMap": "Risk map",
+    "trackRecord": "Track record"
   },
   "notice": {
     "strong": "Decision support, not an official warning.",
@@ -83,6 +84,46 @@
     "notFound": "That forecast was not found.",
     "notFoundLink": "Show the latest forecast for this district",
     "serviceError": "The forecast service is not responding. It may be starting up: try again in a minute."
+  },
+  "trackRecord": {
+    "title": "Track record - Dropre",
+    "heading": "Track record",
+    "subtitle": "How the forecast model and three simpler baselines did on past seasons, {first}-{last}. Each block of {block} years was held out while the models learned from the other years, and every model was scored on the same district-seasons.",
+    "loading": "Loading track record...",
+    "serviceError": "The forecast service is not responding. It may be starting up: try again in a minute.",
+    "empty": "There is no track record yet: the models have not been tested.",
+    "howHeading": "How to read this",
+    "howCall": "A drought call is a forecast at the Alert tier or higher: a chance at least twice the district's usual (historical) drought rate.",
+    "howHit": "Hits: drought calls in seasons that had a drought.",
+    "howMiss": "Misses: droughts without a drought call.",
+    "howFalseAlarm": "False alarms: drought calls in seasons without a drought.",
+    "howCorrect": "Correct no-calls: no drought call and no drought.",
+    "howSkill": "Skill compares the accuracy of each model's chances with the historical rate (Brier skill score). Above 0% is more accurate than the historical rate; 0% or below means no skill.",
+    "howHistorical": "The historical rate never makes a drought call, so it always has 0 hits and 0 false alarms.",
+    "targets": {
+      "moderate": "Moderate drought (SPI ≤ -1)",
+      "severe": "Severe drought (SPI ≤ -1.5)"
+    },
+    "seasons": {
+      "A": "Season A · Sep-Dec",
+      "B": "Season B · Mar-May"
+    },
+    "tested": "{n} district-seasons tested, {events} of them with a drought.",
+    "caught": "The forecast model caught {hits} of {events} droughts.",
+    "model": "Model",
+    "hits": "Hits",
+    "misses": "Misses",
+    "falseAlarms": "False alarms",
+    "correctNegatives": "Correct no-calls",
+    "skill": "Skill vs historical rate",
+    "noResult": "No result",
+    "noSkillNote": "The forecast model did not beat the historical rate in this season, so issued forecasts show the historical rate instead and make no drought calls. The model's own test result is shown for reference.",
+    "models": {
+      "random_forest": "Dropre forecast model",
+      "persistence": "Persistence (last season repeated)",
+      "logistic": "Logistic regression",
+      "historical_rate": "Historical rate"
+    }
   },
   "forecastCard": {
     "heading": "Drought chance this season",

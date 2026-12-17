@@ -2,6 +2,7 @@
 // which in Docker points at the backend container (http://backend:8000).
 import { projectBoundaries, type DistrictMapData } from "@/lib/map";
 import type { ClimateMonth, District, Vulnerability } from "@/types/district";
+import type { Evaluation } from "@/types/evaluation";
 import type { Boundaries, Forecast, ForecastSummary } from "@/types/forecast";
 
 const API_URL = process.env.API_URL ?? "http://localhost:8000";
@@ -53,6 +54,11 @@ export function getVulnerability(district: string): Promise<Vulnerability[]> {
 
 export function getClimate(district: string, months: number): Promise<ClimateMonth[]> {
   return getJson(`/districts/${encodeURIComponent(district)}/climate?months=${months}`);
+}
+
+/** Cross-validated results for every model, season and target, all districts together. */
+export function getEvaluation(): Promise<Evaluation> {
+  return getJson("/evaluation?scope=overall");
 }
 
 export function getBoundaries(): Promise<Boundaries> {

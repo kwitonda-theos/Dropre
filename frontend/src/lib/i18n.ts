@@ -32,6 +32,12 @@ export function formatPercent(value: number, digits = 0): string {
   return `${(Math.round(value * 100 * factor) / factor).toFixed(digits)}%`;
 }
 
+/** "+2.9%" or "-1.2%": a percent change with its sign, one digit by default. */
+export function formatSignedPercent(value: number, digits = 1): string {
+  const percent = formatPercent(value, digits);
+  return value > 0 && !percent.startsWith("0") ? `+${percent}` : percent;
+}
+
 /** A plain number with at most `digits` decimals, in the page language. */
 export function formatNumber(value: number, digits = 1): string {
   return new Intl.NumberFormat(LOCALE, { maximumFractionDigits: digits }).format(value);

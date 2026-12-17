@@ -22,6 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Link>
             <nav aria-label={t.nav.label} className="flex gap-4 text-sm">
               <NavLink href="/">{t.nav.riskMap}</NavLink>
+              <NavLink href="/track-record">{t.nav.trackRecord}</NavLink>
             </nav>
           </div>
         </header>
