@@ -46,8 +46,13 @@ on disk: only months after the last stored one are downloaded.
    are replaced. CDS answers with a file that simply lacks the months it has not
    published; those are not stored. Rows are averaged with
    `district_era5land.py`.
-3. Nothing is written unless both sources downloaded and every new month has all
-   30 districts with no gap. Then both tables are written (atomically, in their
+3. **ESA CCI satellite soil moisture:** the months after the last one in
+   `data/processed/cci_soil_moisture_district_monthly.csv`, up to the previous
+   calendar month, through `district_cci_sm.fetch_cci` (same CDS client). ICDR
+   months are not revised, so stored months are kept. A month CDS has not yet
+   published is not stored, nor anything after it.
+4. Nothing is written unless every source downloaded and every new month has all
+   30 districts with no gap. Then all three tables are written (atomically, in their
    existing format), and the command reruns
    [climate indices](#climate-indices) and [drought labels](#drought-labels).
 
@@ -55,8 +60,8 @@ on disk: only months after the last stored one are downloaded.
 [scheduled job](#scheduled-job)'s repository secrets); when unset, `cdsapi` reads `~/.cdsapirc`. The key
 is never printed or written.
 
-**Raw files:** downloads go to `data/raw/chirps3/monthly/` and
-`data/raw/era5land/monthly/` (gitignored). Each download adds a row to that
+**Raw files:** downloads go to `data/raw/chirps3/monthly/`,
+`data/raw/era5land/monthly/` and `data/raw/cci_sm/monthly/` (gitignored). Each download adds a row to that
 folder's tracked `manifest.csv`. Running `district_era5land.py` on the whole
 folder keeps the first copy of a month by file name, so an older 5-year file
 wins over a later re-fetch of the same month.
@@ -97,6 +102,40 @@ ONI is a three-month mean, so `DJF 1950` is stored as 1950-02-01 and `NDJ 1950`
 as 1951-01-01, not under CPC's centre-month label. A value is never known before
 its `month` has ended. Each run rewrites the file whole; a failed download leaves
 the previous file in place.
+
+## Satellite soil moisture
+
+```sh
+python -m dropre_pipeline.district_cci_sm
+```
+
+Downloads ESA CCI soil moisture from the Copernicus CDS and writes
+`data/processed/cci_soil_moisture_district_monthly.csv` (tracked):
+`district, year, month, sm_m3, valid_fraction`, one row per district and month
+from November 1978. It downloads only months not already in
+`data/raw/cci_sm/monthly/` (gitignored, about 430 MB for the full record), then
+rebuilds the table from every file there. A first full download took about
+50 minutes (12 CDS requests); `cdsapi` retries dropped connections by itself.
+
+- **Product:** CDS dataset `satellite-soil-moisture`, variable
+  `surface_soil_moisture_volumetric` (top 2-5 cm, m3/m3), `type_of_sensor`
+  `combined`, `time_aggregation` `month_average`, global 0.25 degree grid.
+  Licence CC-BY-4.0; cite *C3S, Soil moisture gridded data from 1978 to
+  present, DOI 10.24381/cds.d7782f18*.
+- **Records** (checked 2026-12-17; `RECORDS` in `district_cci_sm.py`): CDR
+  `v202505` to December 2024, ICDR `v202505` from January 2025 to August 2026,
+  ICDR `v202505_2` from September 2026. CDS flags `v202505` as broken from
+  September 2026, so later months must use `v202505_2`. When CDS publishes a new
+  CDR version, `RECORDS` needs updating by hand.
+- **Lag:** November 2026 was in CDS on 17 December 2026, so a month is known
+  17 days after it ends (`LAG_DAYS["cci_sm"]`): July for Season A, January for
+  Season B.
+- **District average:** the same cell weights as the other tables (share of each
+  cell inside the district). `valid_fraction` is the share of the district with
+  data; `sm_m3` is empty below 0.5. The product masks the same cells every
+  month (Lake Kivu, dense forest), so **Rutsiro (7 %), Nyamasheke (19 %) and
+  Karongi (28 %) are always empty**; Ngoma sits exactly at 0.5. Across all
+  districts, 10-13 % of district-months are empty in every decade.
 
 ## Drought labels
 
@@ -160,7 +199,13 @@ one row per district, season, year and feature:
   `soil_l2_anomaly` (z-score of `soil_m3_l2` for the calendar month), and
   `prev_season_spi` / `prev_season_spei` (Season B of the same year for Season
   A; Season A of the year before for Season B). Missing inputs give an empty value.
-- **Reference years:** SPI/SPEI fits and the soil anomaly use only the reference
+- **Candidate input** (`CANDIDATE_FEATURES`): `cci_sm_anomaly`, the z-score of
+  the [satellite soil moisture](#satellite-soil-moisture) for its calendar
+  month, from the latest CCI month known by the issue date (July for Season A,
+  January for Season B). It is built when the CCI table is passed to
+  `build_features()` (the command passes it when the file exists) and is used
+  only where [Extra inputs](#extra-inputs) kept it.
+- **Reference years:** SPI/SPEI fits and the soil anomalies use only the reference
   years passed to `build_features()`. The command uses all years, so the file is
   for inspection and final training. Evaluation must call
   `build_features(climate, indices, reference_years=train_years)` for each fold.
@@ -193,7 +238,8 @@ gets a probability.
 evaluation command below as `random_forest`, for the same two targets.
 
 - One scikit-learn `RandomForestClassifier` per season and target, pooled over
-  districts, on all ten features (missing values handled natively),
+  districts, on all ten features plus, for Season B only, `cci_sm_anomaly`
+  (`rf_features(season)`; see [Extra inputs](#extra-inputs)); missing values handled natively,
   `n_estimators=300`, `random_state=0`.
 - **Tuning inside the training years only:** for each outer fold a grid search
   (`min_samples_leaf` 50, 100 or 200 × `max_depth` 3, 5 or none, with `max_features` `sqrt`) is scored by
@@ -263,12 +309,55 @@ makes a call, because its ratio is always 1.
 model's overall Brier skill score is above 0. Where it is false, the app shows
 the historical rate. For `random_forest_calibrated` in the committed results:
 Season A moderate and severe have skill; Season B moderate and severe do not.
+For `random_forest`, the model the forecast uses, since Season B got satellite
+soil moisture (feature 22a): Season A moderate and severe and **Season B
+moderate** have skill; Season B severe does not. Season B moderate is the map
+tier target, so Season B map tiers now come from the forest, not the
+historical rate.
 
 **Calibration made the forest worse** in all four season/target scores. See the
 comparison table below. Its reliability bins point the wrong way: in Season B,
 rows calibrated to about 6 % had droughts 61 % of the time. Whether to keep it,
 calibrate differently, or calibrate the raw forest's probabilities is an open
 decision.
+
+## Extra inputs
+
+```sh
+python -m dropre_pipeline.extra_inputs cci_sm_anomaly
+```
+
+Tests whether a candidate input (`CANDIDATE_FEATURES` in `features.py`) improves
+the Random Forest. One year-blocked cross-validation, as in
+[Evaluation](#evaluation), fits per fold the forest on its current inputs for
+that season and on those inputs plus the candidate, with the same grid and
+seed, so both predict exactly the same rows. The historical rate is the skill
+reference. A run takes about 30 minutes on an 8-core machine.
+
+**Keep rule** (decided for feature 22): the candidate is kept for a season only
+if its overall Brier score is strictly lower than the current forest's for both
+`moderate` and `severe`, compared unrounded. A tie or any worse target drops it
+for that season. A kept input goes into `KEPT_EXTRA_FEATURES` in
+`random_forest.py` by hand, and the evaluation is rerun.
+
+Results go to `data/evaluation/extra_inputs.json` (tracked), keyed by
+candidate; a rerun replaces only that candidate's entry. Per season: `kept`,
+and per target `n`, `brier_current`, `brier_with`, `bss_current`, `bss_with`.
+
+**Satellite soil moisture (`cci_sm_anomaly`), run of 17 December 2026**
+(Brier / Brier skill score against the historical rate, n = 1,350 each):
+
+| Season, target | Current forest | With `cci_sm_anomaly` |
+|---|---|---|
+| A moderate | 0.1166 / +0.029 | 0.1182 / +0.016 |
+| A severe | 0.0661 / +0.037 | 0.0668 / +0.027 |
+| B moderate | 0.1386 / -0.010 | 0.1355 / +0.013 |
+| B severe | 0.0791 / -0.009 | 0.0791 / -0.008 |
+
+**Decision:** dropped for Season A (both worse), **kept for Season B**. The
+Season B severe gain is very small: the Brier scores differ only after the 4th
+decimal. It passes the rule as written. A rerun on refreshed data could
+reverse it.
 
 ## Evaluation
 
@@ -277,7 +366,8 @@ python -m dropre_pipeline.evaluation
 ```
 
 Reads `data/processed/climate_district_monthly.csv`,
-`data/processed/climate_indices.csv` and `data/processed/drought_labels_season.csv`,
+`data/processed/climate_indices.csv`,
+`data/processed/cci_soil_moisture_district_monthly.csv` and `data/processed/drought_labels_season.csv`,
 scores the baselines, the Random Forest (raw and calibrated) and XGBoost and
 writes the files below. Each run rewrites both. A run takes about 15-30 minutes on
 an 8-core machine, almost all of it the Random Forest tuning and calibration.
@@ -316,32 +406,37 @@ December 1980, predates the data).
 The JSON has no timestamps and floats are rounded to 4 decimals, so rerunning on
 the same data gives an identical file.
 
-**Model comparison** (overall, out of sample, from the feature 14 run). Each cell
+**Model comparison** (overall, out of sample, from the feature 22a run: Season B
+forest with `cci_sm_anomaly`, labels after the December 2026 refresh, which
+added Season B 2026 and so a 2026 fold). Each cell
 gives the Brier score, then the Brier skill score against the historical rate.
 Every model is scored on the same rows, so the Brier scores compare directly:
 
 | Model | A moderate | A severe | B moderate | B severe |
 |---|---|---|---|---|
-| historical_rate | 0.1200 / 0 | 0.0686 / 0 | 0.1372 / 0 | 0.0796 / 0 |
-| persistence | 0.1143 / +0.048 | 0.0663 / +0.034 | 0.1353 / +0.014 | 0.0784 / +0.015 |
-| logistic | 0.1408 / -0.173 | 0.0787 / -0.147 | 0.1452 / -0.058 | 0.0816 / -0.026 |
-| random_forest | 0.1166 / +0.029 | 0.0661 / +0.036 | 0.1389 / -0.012 | 0.0798 / -0.003 |
-| random_forest_calibrated | 0.1196 / +0.004 | 0.0673 / +0.019 | 0.1456 / -0.061 | 0.0816 / -0.025 |
-| xgboost | 0.1193 / +0.006 | 0.0672 / +0.020 | 0.1530 / -0.115 | 0.0838 / -0.054 |
+| historical_rate | 0.1200 / 0 | 0.0686 / 0 | 0.1372 / 0 | 0.0784 / 0 |
+| persistence | 0.1144 / +0.047 | 0.0663 / +0.034 | 0.1353 / +0.014 | 0.0774 / +0.013 |
+| logistic | 0.1409 / -0.174 | 0.0788 / -0.148 | 0.1444 / -0.053 | 0.0799 / -0.018 |
+| random_forest | 0.1166 / +0.029 | 0.0661 / +0.037 | 0.1355 / +0.013 | 0.0791 / -0.008 |
+| random_forest_calibrated | 0.1196 / +0.004 | 0.0673 / +0.020 | 0.1450 / -0.057 | 0.0809 / -0.032 |
+| xgboost | 0.1193 / +0.006 | 0.0672 / +0.020 | 0.1523 / -0.110 | 0.0833 / -0.061 |
 
 The raw Random Forest beats XGBoost and the calibrated forest on all four. Neither tree model beats
-persistence except the forest on Season A severe. In Season B, no model is
-clearly better than the historical rate.
+persistence except the forest on Season A severe. In Season B the forest now
+beats the historical rate on moderate, by a small margin, but persistence is
+still slightly better on both Season B targets. Before feature 22a the Season B
+forest scored 0.1389 / -0.012 (moderate) and 0.0798 / -0.003 (severe), on the
+labels before the December 2026 refresh.
 
 Drought calls (Alert or above) as hits / misses / false alarms, overall:
 
 | Model | A moderate | A severe | B moderate | B severe |
 |---|---|---|---|---|
-| persistence | 55 / 125 / 134 | 41 / 55 / 179 | 1 / 205 / 5 | 12 / 99 / 53 |
-| logistic | 27 / 153 / 163 | 23 / 73 / 183 | 27 / 179 / 149 | 37 / 74 / 242 |
-| random_forest | 29 / 151 / 117 | 28 / 68 / 158 | 6 / 200 / 31 | 18 / 93 / 128 |
-| random_forest_calibrated | 14 / 166 / 65 | 19 / 77 / 134 | 3 / 203 / 26 | 8 / 103 / 73 |
-| xgboost | 37 / 143 / 176 | 22 / 74 / 108 | 34 / 172 / 127 | 12 / 99 / 106 |
+| persistence | 54 / 126 / 134 | 41 / 55 / 178 | 1 / 210 / 7 | 12 / 100 / 55 |
+| logistic | 26 / 154 / 165 | 23 / 73 / 182 | 31 / 180 / 150 | 37 / 75 / 234 |
+| random_forest | 29 / 151 / 120 | 31 / 65 / 160 | 10 / 201 / 14 | 14 / 98 / 119 |
+| random_forest_calibrated | 14 / 166 / 66 | 19 / 77 / 134 | 3 / 208 / 19 | 8 / 104 / 71 |
+| xgboost | 37 / 143 / 178 | 22 / 74 / 108 | 34 / 177 / 127 | 12 / 100 / 107 |
 
 **Known limitation:** the labels come from `drought_labels_season.csv`, whose SPI
 is fitted on all years, so a held-out year's label threshold includes that year.
@@ -364,21 +459,26 @@ python -m dropre_pipeline.forecast --season B --year 2027
 | `--out-dir` | where to write the file; default `data/forecasts/` |
 
 **Inputs:** `data/processed/climate_district_monthly.csv`,
-`data/processed/climate_indices.csv`, `data/processed/drought_labels_season.csv`,
+`data/processed/climate_indices.csv`,
+`data/processed/cci_soil_moisture_district_monthly.csv`,
+`data/processed/drought_labels_season.csv`,
 `data/evaluation/evaluation_results.json` and [`tiers.json`](tiers.json).
 
 **Climate data needed:** the features use the climate month before the issue
 month, so issuing needs climate data up to **July** for Season A (issued 31
 August) and **December** of the previous year for Season B (issued on the last
-day of February). Without it, the command fails and names the missing month.
+day of February). Season B also needs satellite soil moisture for **January**
+(see [Extra inputs](#extra-inputs)). Without either, the command fails and names
+the missing month. `data_as_of` still gives the climate month.
 A season and year that already has labels is a hindcast and is refused.
 
 **Rules:**
 
 - **Model:** the raw tuned Random Forest (`random_forest.fit_random_forest`),
   not the calibrated one. It is fitted per target on the requested season's
-  rows for every labelled year, with features whose SPI/soil reference period
-  is every climate year.
+  rows for every labelled year, on `rf_features(season)` (Season B adds
+  `cci_sm_anomaly`), with features whose SPI/soil reference period is every
+  climate year.
 - **Range:** `prob_low` and `prob_high` are the 10th and 90th percentiles of
   the forest's per-tree probabilities. This is the spread between the trees,
   not a confidence interval.
@@ -475,6 +575,7 @@ issued fails, because the forecast file exists and is never overwritten.
   without activity. Re-enable it on the Actions tab before an issue date.
 - CHIRPS can lag. If July's rainfall is not published by 31 August, issuing
   fails and names the missing month; run it by hand once CHIRPS publishes it.
+  The same applies to January's satellite soil moisture for Season B.
 
 ## Label checks
 

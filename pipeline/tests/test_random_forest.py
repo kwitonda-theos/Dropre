@@ -24,7 +24,7 @@ def table(seed: int = 0, districts: tuple[str, ...] = ("Bugesera", "Kayonza", "N
     rng = np.random.default_rng(seed)
     rows = [(d, s, y) for d in districts for s in ("A", "B") for y in years]
     df = pd.DataFrame(rows, columns=bl.KEYS)
-    for name in ft.FEATURE_NAMES:
+    for name in ft.FEATURE_NAMES + ft.CANDIDATE_FEATURES:
         df[name] = rng.normal(0, 1, size=len(df))
     noise = rng.normal(0, 0.7, size=len(df))
     df[MODERATE] = pd.array(df["prev_season_spi"] + noise < -0.5, dtype="boolean")
@@ -57,9 +57,9 @@ def test_tuning_sees_only_training_years(monkeypatch) -> None:
     seen: list[set[int]] = []
     real_fit = rf.fit_random_forest
 
-    def recording_fit(train, label):
+    def recording_fit(train, label, features=None):
         seen.append(set(train["year"]))
-        return real_fit(train, label)
+        return real_fit(train, label, features)
 
     monkeypatch.setattr(rf, "fit_random_forest", recording_fit)
     rf.predict_random_forest(table(), TRAIN_YEARS, TEST_YEARS)
@@ -121,3 +121,13 @@ def test_single_class_training_labels_raise() -> None:
     df[SEVERE] = pd.array([False] * len(df), dtype="boolean")
     with pytest.raises(ValueError, match="single class"):
         rf.predict_random_forest(df, TRAIN_YEARS, TEST_YEARS)
+
+
+def test_extra_feature_column_is_used_and_named() -> None:
+    df = table()
+    df["extra"] = np.random.default_rng(5).normal(0, 1, size=len(df))
+    base = rf.predict_random_forest(df, TRAIN_YEARS, TEST_YEARS)
+    other = rf.predict_random_forest(df, TRAIN_YEARS, TEST_YEARS, features=lambda season: rf.RF_FEATURES + ["extra"], model="rf+extra")
+    assert set(other["model"]) == {"rf+extra"}
+    assert other[bl.KEYS + ["target"]].equals(base[bl.KEYS + ["target"]])
+    assert not np.allclose(other["probability"], base["probability"])

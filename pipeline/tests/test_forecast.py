@@ -44,6 +44,15 @@ def index_table(seed: int = 1) -> pd.DataFrame:
     return pd.concat(frames, ignore_index=True)
 
 
+def satellite_table(seed: int = 3, years: range = range(1990, 2015)) -> pd.DataFrame:
+    """CCI district table reaching January 2014, the month Season B 2014 needs."""
+    rng = np.random.default_rng(seed)
+    rows = [(d, y, m) for d in DISTRICT_NAMES for y in years for m in range(1, 13)]
+    df = pd.DataFrame(rows, columns=["district", "year", "month"])
+    df["sm_m3"] = rng.normal(0.25, 0.04, size=len(df))
+    return df[(df["year"] < 2014) | (df["month"] == 1)].reset_index(drop=True)
+
+
 def label_table(seed: int = 2) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
     rows = [(d, s, y) for d in DISTRICT_NAMES for s in ("A", "B") for y in LABEL_YEARS]
@@ -70,14 +79,14 @@ def results(skill: dict[tuple[str, str], float | None] | None = None) -> list[di
 
 
 @pytest.fixture(scope="module")
-def inputs() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    return climate_table(), index_table(), label_table()
+def inputs() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    return climate_table(), index_table(), label_table(), satellite_table()
 
 
 def rows(inputs, labels=None, skill=None, season="B", year=2014) -> pd.DataFrame:
-    climate, indices, default_labels = inputs
+    climate, indices, default_labels, satellite = inputs
     return fc.forecast_rows(
-        climate, indices, default_labels if labels is None else labels, results(skill), SETTINGS, season, year
+        climate, indices, default_labels if labels is None else labels, results(skill), SETTINGS, season, year, satellite
     )
 
 
@@ -169,10 +178,10 @@ def test_missing_climate_month_raises(inputs) -> None:
 
 
 def test_missing_district_raises(inputs) -> None:
-    climate, indices, labels = inputs
+    climate, indices, labels, satellite = inputs
     short = climate[~((climate["district"] == "Huye") & (climate["year"] == 2013))]
     with pytest.raises(ValueError, match="needs climate data for December 2013.*e.g. Huye"):
-        rows((short, indices, labels))
+        rows((short, indices, labels, satellite))
 
 
 def test_existing_label_is_a_hindcast(inputs) -> None:
@@ -181,10 +190,10 @@ def test_existing_label_is_a_hindcast(inputs) -> None:
 
 
 def test_missing_skill_result_raises(inputs) -> None:
-    climate, indices, labels = inputs
+    climate, indices, labels, satellite = inputs
     only_a = [r for r in results() if r["season"] == "A"]
     with pytest.raises(ValueError, match="no overall result for random_forest, Season B"):
-        fc.forecast_rows(climate, indices, labels, only_a, SETTINGS, "B", 2014)
+        fc.forecast_rows(climate, indices, labels, only_a, SETTINGS, "B", 2014, satellite)
 
 
 def test_single_class_training_labels_raise(inputs) -> None:
@@ -235,8 +244,8 @@ def test_write_forecast_never_overwrites(tmp_path, no_skill: pd.DataFrame) -> No
 
 
 def test_command_exit_codes(tmp_path, monkeypatch, capsys, inputs) -> None:
-    climate, indices, labels = inputs
-    monkeypatch.setattr(fc, "load_inputs", lambda: (climate, indices, labels, results(), SETTINGS))
+    climate, indices, labels, satellite = inputs
+    monkeypatch.setattr(fc, "load_inputs", lambda: (climate, indices, labels, results(), SETTINGS, satellite))
     monkeypatch.setattr(fc, "git_model_version", lambda: "random_forest@abc1234")
     monkeypatch.setattr(fc, "utc_now", lambda: "2014-02-28T06:00:00Z")
     argv = ["--season", "B", "--year", "2014", "--out-dir", str(tmp_path)]
@@ -253,3 +262,42 @@ def test_command_exit_codes(tmp_path, monkeypatch, capsys, inputs) -> None:
     assert fc.main(argv) == 1
     assert capsys.readouterr().err.startswith("forecast: failed: ")
     assert path.read_bytes() == before
+
+
+# ---------- satellite soil moisture (kept for Season B) ----------
+
+
+def test_season_b_forest_uses_satellite_soil_moisture(inputs, monkeypatch) -> None:
+    columns: list[list[str]] = []
+    real_fit = rf.fit_random_forest
+
+    def recording_fit(train, label, features=None):
+        columns.append(list(features))
+        return real_fit(train, label, features)
+
+    monkeypatch.setattr(rf, "fit_random_forest", recording_fit)
+    rows(inputs)
+    assert columns and all(c == rf.RF_FEATURES + ["cci_sm_anomaly"] for c in columns)
+
+
+def test_season_a_forest_does_not_use_it(monkeypatch) -> None:
+    assert rf.rf_features("A") == rf.RF_FEATURES
+    assert rf.rf_features("B") == rf.RF_FEATURES + ["cci_sm_anomaly"]
+
+
+def test_season_b_without_the_satellite_month_raises(inputs) -> None:
+    climate, indices, labels, satellite = inputs
+    short = satellite[satellite["year"] < 2014]
+    with pytest.raises(ValueError, match="needs satellite soil moisture for January 2014"):
+        rows((climate, indices, labels, short))
+    with pytest.raises(ValueError, match="needs satellite soil moisture"):
+        rows((climate, indices, labels, None))
+
+
+def test_satellite_values_change_the_season_b_forecast(inputs) -> None:
+    climate, indices, labels, satellite = inputs
+    other = satellite.copy()
+    other["sm_m3"] = satellite_table(seed=9)["sm_m3"]
+    a = rows(inputs)
+    b = rows((climate, indices, labels, other))
+    assert not np.allclose(a["probability"], b["probability"])

@@ -2,7 +2,7 @@
 
 Each feature uses only data published by the season's issue date (Season A: 31
 August, Season B: last day of February). Climatology-based values (SPI/SPEI fits
-and the soil-moisture anomaly) are fitted only on the reference years given, so
+and the soil-moisture anomalies) are fitted only on the reference years given, so
 evaluation can keep test years out of the inputs.
 
 Writes a long table (`district, season, year, issue_date, feature_name, value,
@@ -23,7 +23,7 @@ from dropre_pipeline.drought_labels import (
     season_labels,
     standardized_table,
 )
-from dropre_pipeline.paths import CLIMATE_INDICES_FILE, FEATURES_DIR
+from dropre_pipeline.paths import CCI_SM_FILE, CLIMATE_INDICES_FILE, FEATURES_DIR
 
 FEATURES_OUT = FEATURES_DIR / "features_season.csv"
 COLUMNS = ["district", "season", "year", "issue_date", "feature_name", "value", "known_at"]
@@ -38,12 +38,15 @@ SEASON_END_MONTH: dict[str, int] = {"A": 12, "B": 5}
 CLIMATE = "climate"
 ONI = "nino34_oni"
 DMI = "iod_dmi"
+CCI_SM = "cci_sm"
 # Days after a month ends before its value is published. Evidence:
 # - climate: CHIRPS v3 final monthly data appears in the following month; 30 days
 #   is a conservative allowance (ERA5-Land is faster, ~5 days).
 # - ONI: November 2026 was already in the CPC file fetched on 2026-12-10.
 # - DMI: the NOAA PSL file fetched on 2026-12-10 ended at May 2026 (May 31 + 193 days).
-LAG_DAYS: dict[str, int] = {CLIMATE: 30, ONI: 15, DMI: 193}
+# - cci_sm: November 2026 was in the CDS satellite-soil-moisture ICDR on 2026-12-17
+#   (Nov 30 + 17 days); see district_cci_sm.py.
+LAG_DAYS: dict[str, int] = {CLIMATE: 30, ONI: 15, DMI: 193, CCI_SM: 17}
 
 FEATURE_NAMES = [
     "oni_latest",
@@ -57,6 +60,9 @@ FEATURE_NAMES = [
     "prev_season_spi",
     "prev_season_spei",
 ]
+# Inputs under test (feature 22): built when their table is given, but used by a
+# model only once `extra_inputs.py` shows they improve its skill.
+CANDIDATE_FEATURES = ["cci_sm_anomaly"]
 
 
 # ---------- dates ----------
@@ -88,14 +94,14 @@ def latest_known_month(issue: pd.Timestamp, source: str) -> pd.Timestamp:
 # ---------- inputs ----------
 
 
-def soil_anomaly(climate: pd.DataFrame, reference_years: set[int]) -> pd.Series:
-    """`soil_m3_l2` as a z-score per district and calendar month, against the reference years."""
+def soil_anomaly(climate: pd.DataFrame, reference_years: set[int], column: str = "soil_m3_l2") -> pd.Series:
+    """`column` as a z-score per district and calendar month, against the reference years."""
     in_reference = climate["year"].isin(reference_years)
-    reference = climate.loc[in_reference].groupby(["district", "month"])["soil_m3_l2"]
+    reference = climate.loc[in_reference].groupby(["district", "month"])[column]
     stats = pd.DataFrame({"mean": reference.mean(), "std": reference.std(), "n": reference.count()})
     stats.loc[(stats["n"] < MIN_VALUES) | ~(stats["std"] > 0), ["mean", "std"]] = np.nan
     joined = climate[["district", "month"]].join(stats, on=["district", "month"])
-    return (climate["soil_m3_l2"] - joined["mean"]) / joined["std"]
+    return (climate[column] - joined["mean"]) / joined["std"]
 
 
 def _index_series(indices: pd.DataFrame, name: str) -> pd.Series:
@@ -123,14 +129,19 @@ def check_known(features: pd.DataFrame) -> None:
 
 
 def build_features(
-    climate: pd.DataFrame, indices: pd.DataFrame, reference_years: set[int]
+    climate: pd.DataFrame,
+    indices: pd.DataFrame,
+    reference_years: set[int],
+    satellite_soil: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """Long feature table: one row per district, season, year and feature.
 
     `climate` is the merged monthly table (`climate_district_monthly.csv`, with
     `pet_mm`); `indices` is the long ONI/DMI table with `month` as dates. A
     (district, season, year) gets rows only when the climate table holds its
-    latest known month; missing inputs give NaN values.
+    latest known month; missing inputs give NaN values. `satellite_soil` is the
+    CCI district table (`district, year, month, sm_m3`); when given, every row
+    also gets `cci_sm_anomaly` from the latest CCI month known by the issue date.
     """
     climate = climate.sort_values(["district", "year", "month"], ignore_index=True)
     standardized, _ = standardized_table(climate, reference_years)
@@ -138,6 +149,12 @@ def build_features(
     by_month = standardized.set_index(["district", "year", "month"])
     previous = season_labels(standardized).set_index(["district", "season", "year"])
     oni, dmi = _index_series(indices, ONI), _index_series(indices, DMI)
+    satellite = None
+    if satellite_soil is not None:
+        anomaly = soil_anomaly(satellite_soil, reference_years, column="sm_m3")
+        satellite = pd.Series(
+            anomaly.to_numpy(), index=pd.MultiIndex.from_frame(satellite_soil[["district", "year", "month"]])
+        )
 
     rows: list[tuple] = []
     years = range(int(climate["year"].min()), int(climate["year"].max()) + 2)
@@ -150,6 +167,8 @@ def build_features(
             prev_year = year + prev_offset
             prev_known = known_at(pd.Timestamp(prev_year, SEASON_END_MONTH[prev_season], 1), CLIMATE)
             shared = _index_features(oni, issue, ONI, "oni") + _index_features(dmi, issue, DMI, "dmi")
+            sat_month = latest_known_month(issue, CCI_SM)
+            sat_known = known_at(sat_month, CCI_SM)
             for district in climate["district"].unique():
                 key = (district, month.year, month.month)
                 if key not in by_month.index:
@@ -164,6 +183,9 @@ def build_features(
                     ("prev_season_spi", np.nan if prev is None else prev["spi"], prev_known),
                     ("prev_season_spei", np.nan if prev is None else prev["spei"], prev_known),
                 ]
+                if satellite is not None:
+                    value = satellite.get((district, sat_month.year, sat_month.month), np.nan)
+                    values.append(("cci_sm_anomaly", value, sat_known))
                 rows.extend((district, season, year, issue, name, value, when) for name, value, when in values)
 
     features = pd.DataFrame(rows, columns=COLUMNS)
@@ -179,7 +201,8 @@ def main() -> int:
     try:
         climate = pd.read_csv(CLIMATE_OUT)
         indices = pd.read_csv(CLIMATE_INDICES_FILE, parse_dates=["month"])
-        features = build_features(climate, indices, set(climate["year"].unique().tolist()))
+        satellite = pd.read_csv(CCI_SM_FILE) if CCI_SM_FILE.exists() else None
+        features = build_features(climate, indices, set(climate["year"].unique().tolist()), satellite)
         out = features.copy()
         for column in ("issue_date", "known_at"):
             out[column] = out[column].dt.strftime("%Y-%m-%d")
@@ -193,7 +216,7 @@ def main() -> int:
     for season, group in keys.groupby("season"):
         print(f"  Season {season}: {len(group)} district-years, {group['year'].min()} to {group['year'].max()}")
     filled = features.groupby("feature_name")["value"].agg(lambda v: v.notna().sum())
-    for name in FEATURE_NAMES:
+    for name in FEATURE_NAMES + (CANDIDATE_FEATURES if satellite is not None else []):
         print(f"  {name}: {filled.get(name, 0)} of {len(keys)} filled")
     return 0
 

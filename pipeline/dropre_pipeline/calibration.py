@@ -27,8 +27,8 @@ def fit_calibrated(train: pd.DataFrame, label: str, best_params: dict) -> Calibr
     """
     known = train[train[label].notna()].reset_index(drop=True)
     y = known[label].astype(int).to_numpy()
+    season = ", ".join(sorted(known["season"].unique()))
     if np.unique(y).size < 2:
-        season = ", ".join(sorted(known["season"].unique()))
         raise ValueError(f"Season {season}: training labels for {label} have a single class")
     calibrated = CalibratedClassifierCV(
         RandomForestClassifier(n_estimators=rf.N_ESTIMATORS, random_state=rf.RANDOM_STATE, **best_params),
@@ -37,7 +37,7 @@ def fit_calibrated(train: pd.DataFrame, label: str, best_params: dict) -> Calibr
         ensemble=False,
         n_jobs=-1,
     )
-    calibrated.fit(known[rf.RF_FEATURES], y)
+    calibrated.fit(known[rf.rf_features(season)], y)
     return calibrated
 
 
@@ -51,6 +51,7 @@ def predict_random_forest_models(table: pd.DataFrame, train_years: set[int], tes
     for season, rows in table.groupby("season"):
         train = rows[rows["year"].isin(train_years)]
         test = rows[rows["year"].isin(test_years)]
+        columns = rf.rf_features(season)
         for target, label in TARGETS.items():
             scored = test[test[label].notna()]
             if scored.empty:
@@ -58,8 +59,8 @@ def predict_random_forest_models(table: pd.DataFrame, train_years: set[int], tes
             search = rf.fit_random_forest(train, label)
             calibrated = fit_calibrated(train, label, search.best_params_)
             probabilities = {
-                rf.MODEL: search.predict_proba(scored[rf.RF_FEATURES])[:, 1],
-                MODEL: calibrated.predict_proba(scored[rf.RF_FEATURES])[:, 1],
+                rf.MODEL: search.predict_proba(scored[columns])[:, 1],
+                MODEL: calibrated.predict_proba(scored[columns])[:, 1],
             }
             for model, probability in probabilities.items():
                 frame = scored[KEYS].copy()

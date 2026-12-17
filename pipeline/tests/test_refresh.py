@@ -33,6 +33,17 @@ def era5_rows(year: int, month: int, value: float = 20.0) -> pd.DataFrame:
     return df
 
 
+def cci_rows(year: int, month: int, value: float = 0.3) -> pd.DataFrame:
+    return pd.DataFrame({"district": NAMES, "year": year, "month": month, "sm_m3": value, "valid_fraction": 1.0})
+
+
+def cci_table(months, value: float = 0.3) -> pd.DataFrame:
+    if not months:  # as district_cci_sm.average_files([]) does
+        return pd.DataFrame(columns=["district", "year", "month", "sm_m3", "valid_fraction"])
+    out = pd.concat([cci_rows(y, m, value) for y, m in months], ignore_index=True)
+    return out.sort_values(["district", "year", "month"], ignore_index=True)
+
+
 def rain_table(months) -> pd.DataFrame:
     return pd.concat([rain_rows(y, m) for y, m in months], ignore_index=True)
 
@@ -357,11 +368,17 @@ def command(tmp_path, monkeypatch):
     rain_path, era5_path = tmp_path / "rain.csv", tmp_path / "era5.csv"
     rf.write_table(rain_table([(2025, 11), (2025, 12)]), rain_path, 3)
     rf.write_table(era5_table([(2025, 9), (2025, 10), (2025, 11), (2025, 12)]), era5_path, 4)
+    cci_path = tmp_path / "cci.csv"
+    rf.write_table(cci_table([(2025, 11), (2025, 12)]), cci_path, 4)
     labels_path = tmp_path / "labels.csv"
     labels_path.write_text("district,season,year,drought_moderate_or_worse,drought_severe_or_worse\nA,A,2020,True,False\n")
     monkeypatch.setattr(rf, "RAIN_FILE", rain_path)
     monkeypatch.setattr(rf, "ERA5_FILE", era5_path)
+    monkeypatch.setattr(rf, "CCI_SM_FILE", cci_path)
     monkeypatch.setattr(rf, "LABELS_OUT", labels_path)
+    # CCI: January 2026 is published, February not yet.
+    monkeypatch.setattr(rf.district_cci_sm, "fetch_cci", lambda months, client=None: [m for m in months if m <= (2026, 1)])
+    monkeypatch.setattr(rf.district_cci_sm, "average_files", lambda months, districts: cci_table(months, 0.2))
     monkeypatch.setattr(gpd, "read_file", lambda path: None)
     monkeypatch.setattr(rf, "utc_now", lambda: datetime(2026, 3, 10, tzinfo=timezone.utc))
     monkeypatch.setattr(rf, "average_chirps", fake_average_chirps)
@@ -372,11 +389,11 @@ def command(tmp_path, monkeypatch):
     runs = []
     monkeypatch.setattr(rf.climate_indices, "main", lambda: runs.append("indices") or 0)
     monkeypatch.setattr(rf.drought_labels, "main", lambda: runs.append("labels") or 0)
-    return rain_path, era5_path, runs
+    return rain_path, era5_path, runs, cci_path
 
 
 def test_command_appends_replaces_and_rebuilds(command, capsys) -> None:
-    rain_path, era5_path, runs = command
+    rain_path, era5_path, runs, cci_path = command
     assert rf.main() == 0
     rain = pd.read_csv(rain_path)
     era5 = pd.read_csv(era5_path)
@@ -390,7 +407,12 @@ def test_command_appends_replaces_and_rebuilds(command, capsys) -> None:
     assert "CHIRPS v3: added 2026-01; table ends 2026-01" in out
     assert "ERA5-Land: re-fetched 2025-11 to 2026-01" not in out  # re-fetch is the last 3 *stored* months
     assert "ERA5-Land: re-fetched 2025-10 to 2025-12, added 2026-01; table ends 2026-01" in out
+    assert "ESA CCI soil moisture: added 2026-01; table ends 2026-01" in out
     assert "Existing labels with a changed moderate or severe flag: 0 of 1" in out
+    cci = pd.read_csv(cci_path)
+    assert rf.last_month(cci) == (2026, 1)
+    assert set(cci.loc[cci["year"] == 2026, "sm_m3"]) == {0.2}
+    assert set(cci.loc[cci["year"] == 2025, "sm_m3"]) == {0.3}
 
     rain_bytes = rain_path.read_bytes()
     assert rf.main() == 0
@@ -398,8 +420,8 @@ def test_command_appends_replaces_and_rebuilds(command, capsys) -> None:
 
 
 def test_command_failure_writes_nothing(command, monkeypatch, capsys) -> None:
-    rain_path, era5_path, runs = command
-    before = rain_path.read_bytes(), era5_path.read_bytes()
+    rain_path, era5_path, runs, cci_path = command
+    before = rain_path.read_bytes(), era5_path.read_bytes(), cci_path.read_bytes()
 
     def fail(months, client=None):
         raise OSError("CDS reanalysis-era5-land-monthly-means: unauthorised")
@@ -407,12 +429,42 @@ def test_command_failure_writes_nothing(command, monkeypatch, capsys) -> None:
     monkeypatch.setattr(rf, "fetch_era5land", fail)
     assert rf.main() == 1
     assert capsys.readouterr().err.startswith("refresh: failed: CDS")
-    assert (rain_path.read_bytes(), era5_path.read_bytes()) == before
+    assert (rain_path.read_bytes(), era5_path.read_bytes(), cci_path.read_bytes()) == before
     assert runs == []
 
 
+def test_command_cci_failure_writes_nothing(command, monkeypatch, capsys) -> None:
+    rain_path, era5_path, runs, cci_path = command
+    before = rain_path.read_bytes(), era5_path.read_bytes(), cci_path.read_bytes()
+
+    def fail(months, client=None):
+        raise OSError("CDS satellite-soil-moisture: queue full")
+
+    monkeypatch.setattr(rf.district_cci_sm, "fetch_cci", fail)
+    assert rf.main() == 1
+    assert "satellite-soil-moisture" in capsys.readouterr().err
+    assert (rain_path.read_bytes(), era5_path.read_bytes(), cci_path.read_bytes()) == before
+    assert runs == []
+
+
+def test_update_cci_appends_until_the_first_unpublished_month(monkeypatch) -> None:
+    monkeypatch.setattr(rf.district_cci_sm, "average_files", lambda months, districts: cci_table(months, 0.2))
+    stored = cci_table([(2026, 9), (2026, 10)])
+    table, added = rf.update_cci(stored, None, (2027, 1), lambda months: [m for m in months if m != (2026, 12)])
+    assert added == [(2026, 11)]  # December missing: January is not stored after the gap
+    assert rf.last_month(table) == (2026, 11)
+    same, none = rf.update_cci(stored, None, (2026, 10), lambda months: pytest.fail("nothing to fetch"))
+    assert none == [] and same is stored
+
+
+def test_update_cci_rejects_a_month_missing_districts(monkeypatch) -> None:
+    monkeypatch.setattr(rf.district_cci_sm, "average_files", lambda months, districts: cci_table(months).iloc[1:])
+    with pytest.raises(ValueError, match="30 districts"):
+        rf.update_cci(cci_table([(2026, 9)]), None, (2026, 10), lambda months: months)
+
+
 def test_command_fails_cleanly_before_downloading_without_cds_credentials(command, monkeypatch, capsys) -> None:
-    rain_path, era5_path, runs = command
+    rain_path, era5_path, runs, cci_path = command
     before = rain_path.read_bytes()
 
     def no_client():

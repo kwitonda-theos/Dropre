@@ -25,7 +25,7 @@ def table(seed: int = 0, districts: tuple[str, ...] = ("Bugesera", "Kayonza", "N
     rng = np.random.default_rng(seed)
     rows = [(d, s, y) for d in districts for s in ("A", "B") for y in years]
     df = pd.DataFrame(rows, columns=bl.KEYS)
-    for name in ft.FEATURE_NAMES:
+    for name in ft.FEATURE_NAMES + ft.CANDIDATE_FEATURES:
         df[name] = rng.normal(0, 1, size=len(df))
     noise = rng.normal(0, 0.7, size=len(df))
     df[MODERATE] = pd.array(df["prev_season_spi"] + noise < -0.5, dtype="boolean")

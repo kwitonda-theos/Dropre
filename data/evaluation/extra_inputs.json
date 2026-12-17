@@ -1,0 +1,44 @@
+{
+  "cci_sm_anomaly": {
+    "seasons": {
+      "A": {
+        "kept": false,
+        "targets": {
+          "moderate": {
+            "n": 1350,
+            "brier_current": 0.1166,
+            "brier_with": 0.1182,
+            "bss_current": 0.029,
+            "bss_with": 0.0157
+          },
+          "severe": {
+            "n": 1350,
+            "brier_current": 0.0661,
+            "brier_with": 0.0668,
+            "bss_current": 0.0366,
+            "bss_with": 0.027
+          }
+        }
+      },
+      "B": {
+        "kept": true,
+        "targets": {
+          "moderate": {
+            "n": 1350,
+            "brier_current": 0.1386,
+            "brier_with": 0.1355,
+            "bss_current": -0.01,
+            "bss_with": 0.0128
+          },
+          "severe": {
+            "n": 1350,
+            "brier_current": 0.0791,
+            "brier_with": 0.0791,
+            "bss_current": -0.0087,
+            "bss_with": -0.0082
+          }
+        }
+      }
+    }
+  }
+}

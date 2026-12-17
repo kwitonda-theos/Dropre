@@ -1,10 +1,12 @@
 """Bring the district climate tables up to the latest month the sources have published.
 
-Appends new CHIRPS v3 months to `rainfall_district.csv` and new ERA5-Land months
+Appends new CHIRPS v3 months to `rainfall_district.csv`, new ERA5-Land months
 to `era5land_district_monthly.csv` (re-fetching the last 3 stored ERA5-Land
-months, which are preliminary), then reruns the climate-index and drought-label
-commands. It needs no raw history: only months after the last stored one are
-downloaded. Nothing is written unless both sources download and validate.
+months, which are preliminary) and new ESA CCI satellite soil-moisture months
+to `cci_soil_moisture_district_monthly.csv`, then reruns the climate-index and
+drought-label commands. It needs no raw history: only months after the last
+stored one are downloaded. Nothing is written unless every source downloads
+and validates.
 
 Run from `pipeline/`:  python -m dropre_pipeline.refresh
 """
@@ -22,10 +24,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from dropre_pipeline import climate_indices, district_era5land, district_rainfall, drought_labels
+from dropre_pipeline import climate_indices, district_cci_sm, district_era5land, district_rainfall, drought_labels
 from dropre_pipeline.baselines import TARGETS, read_labels
 from dropre_pipeline.drought_labels import ERA5_FILE, LABELS_OUT, RAIN_FILE
-from dropre_pipeline.paths import BOUNDARIES_FILE, RAW_DIR
+from dropre_pipeline.paths import BOUNDARIES_FILE, CCI_SM_FILE, RAW_DIR
 from dropre_pipeline.reported_events import DISTRICTS
 
 CHIRPS_BASE = "https://data.chc.ucsb.edu/products/CHIRPS/v3.0/monthly/africa/tifs/"
@@ -344,6 +346,26 @@ def update_era5(era5: pd.DataFrame, districts, until: Month, fetch: Callable[[li
     return table.sort_values(["district", "year", "month"], ignore_index=True), kept, replaced
 
 
+def update_cci(cci: pd.DataFrame, districts, until: Month, fetch: Callable[[list[Month]], list[Path]]):
+    """Append the CCI months after the stored ones up to `until`, stopping at the first unpublished one.
+
+    ICDR months are not revised, so stored months are kept. Returns (table, months added).
+    """
+    wanted = months_after(last_month(cci), until)
+    if not wanted:
+        return cci, []
+    new = district_cci_sm.average_files(fetch(wanted), districts)
+    got = set(zip(new["year"].astype(int), new["month"].astype(int)))
+    added = []
+    for month in wanted:
+        if month not in got:
+            break
+        added.append(month)
+    new = new[[m in set(added) for m in zip(new["year"].astype(int), new["month"].astype(int))]]
+    table = append_months(cci, new)
+    return table.sort_values(["district", "year", "month"], ignore_index=True), added
+
+
 def changed_labels(before: pd.DataFrame, after: pd.DataFrame) -> int:
     """Existing (district, season, year) labels whose moderate or severe flag changed."""
     keys = ["district", "season", "year"]
@@ -374,8 +396,10 @@ def main() -> int:
         districts = gpd.read_file(BOUNDARIES_FILE)
         rain = pd.read_csv(RAIN_FILE)
         era5 = pd.read_csv(ERA5_FILE)
+        cci = pd.read_csv(CCI_SM_FILE)
         rain_table, rain_added = update_rain(rain, districts, until, lambda y, m: fetch_chirps(y, m))
         era5_table, era5_months, replaced = update_era5(era5, districts, until, lambda months: fetch_era5land(months, client=client))
+        cci_table, cci_added = update_cci(cci, districts, until, lambda months: district_cci_sm.fetch_cci(months, client=client))
     except (OSError, ValueError, KeyError) as error:
         print(f"refresh: failed: {error}", file=sys.stderr)
         return 1
@@ -383,6 +407,7 @@ def main() -> int:
     try:
         write_table(rain_table, RAIN_FILE, 3)
         write_table(era5_table, ERA5_FILE, 4)
+        write_table(cci_table, CCI_SM_FILE, 4)
     except OSError as error:
         print(f"refresh: failed: {error}", file=sys.stderr)
         return 1
@@ -391,6 +416,7 @@ def main() -> int:
         f"ERA5-Land: re-fetched {_span(replaced)}, added {_span([m for m in era5_months if m not in replaced])}; "
         f"table ends {_span([last_month(era5_table)])}"
     )
+    print(f"ESA CCI soil moisture: added {_span(cci_added)}; table ends {_span([last_month(cci_table)])}")
 
     if climate_indices.main() != 0:
         print("refresh: failed: climate indices", file=sys.stderr)

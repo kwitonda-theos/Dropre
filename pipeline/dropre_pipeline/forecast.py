@@ -28,6 +28,8 @@ from dropre_pipeline.baselines import KEYS, TARGETS, historical_rate, model_tabl
 from dropre_pipeline.drought_labels import CLIMATE_OUT, LABELS_OUT
 from dropre_pipeline.evaluation import RESULTS_OUT, labelled_years
 from dropre_pipeline.features import (
+    CANDIDATE_FEATURES,
+    CCI_SM,
     CLIMATE,
     FEATURE_NAMES,
     ISSUE_MONTH,
@@ -36,7 +38,7 @@ from dropre_pipeline.features import (
     latest_known_month,
     month_end,
 )
-from dropre_pipeline.paths import CLIMATE_INDICES_FILE, FORECASTS_DIR, REPO_ROOT
+from dropre_pipeline.paths import CCI_SM_FILE, CLIMATE_INDICES_FILE, FORECASTS_DIR, REPO_ROOT
 from dropre_pipeline.reported_events import DISTRICTS
 from dropre_pipeline.tiers import TIERS, assign_tiers, has_skill, load_settings, reference_rates
 
@@ -87,12 +89,17 @@ def forecast_rows(
     settings: dict,
     season: str,
     year: int,
+    satellite_soil: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """One forecast row per district and target (ROW_COLUMNS), sorted by target and district.
 
+    `satellite_soil` is the CCI district table, needed when the season's forest
+    uses `cci_sm_anomaly` (`random_forest.rf_features`).
+
     Raises ValueError when the season is unknown, the season's features are
-    missing for a district, a label already exists for the season and year, a
-    skill result is missing, or the training labels have a single class.
+    missing for a district, the satellite table is missing or does not reach
+    the month the season needs, a label already exists for the season and
+    year, a skill result is missing, or the training labels have a single class.
     """
     if season not in ISSUE_MONTH:
         raise ValueError(f"season must be one of {', '.join(ISSUE_MONTH)}, not {season!r}")
@@ -107,9 +114,20 @@ def forecast_rows(
         )
     skills = {target: has_skill(results, MODEL, season, target) for target in TARGETS}
 
-    features = build_features(climate, indices, reference_years=set(climate["year"].unique().tolist()))
+    columns = random_forest.rf_features(season)
+    if "cci_sm_anomaly" in columns:
+        needed = latest_known_month(issued, CCI_SM)
+        have = set() if satellite_soil is None else set(zip(satellite_soil["year"], satellite_soil["month"]))
+        if (needed.year, needed.month) not in have:
+            raise ValueError(
+                f"Season {season} {year} needs satellite soil moisture for {needed:%B %Y}; "
+                f"run python -m dropre_pipeline.district_cci_sm"
+            )
+    features = build_features(
+        climate, indices, reference_years=set(climate["year"].unique().tolist()), satellite_soil=satellite_soil
+    )
     wide = features.pivot(index=KEYS, columns="feature_name", values="value")
-    wide = wide.reindex(columns=FEATURE_NAMES).reset_index()
+    wide = wide.reindex(columns=FEATURE_NAMES + CANDIDATE_FEATURES).reset_index()
     wide.columns.name = None
     current = wide[(wide["season"] == season) & (wide["year"] == year)]
     missing = sorted(DISTRICTS - set(current["district"]))
@@ -127,11 +145,11 @@ def forecast_rows(
     train = table[(table["season"] == season) & table["year"].isin(years)]
     # Rates count every labelled year, including the first ones that have no features.
     season_labels = labels[(labels["season"] == season) & labels["year"].isin(years)]
-    X = current[random_forest.RF_FEATURES]
+    X = current[columns]
 
     frames = []
     for target, label in TARGETS.items():
-        search = random_forest.fit_random_forest(train, label)
+        search = random_forest.fit_random_forest(train, label, columns)
         probability = search.predict_proba(X)[:, 1]
         low, high = np.percentile(tree_probabilities(search, X.to_numpy(dtype=float)), RANGE_PERCENTILES, axis=0)
 
@@ -193,9 +211,10 @@ def issue(
     out_dir: Path,
     model_version: str,
     created_at: str,
+    satellite_soil: pd.DataFrame | None = None,
 ) -> tuple[pd.DataFrame, Path]:
     """Forecast, stamp the version and dates, and archive. Returns the table and its path."""
-    table = forecast_rows(climate, indices, labels, results, settings, season, year)
+    table = forecast_rows(climate, indices, labels, results, settings, season, year, satellite_soil)
     table["model_version"] = model_version
     table["data_as_of"] = f"{data_as_of(season, year):%Y-%m-%d}"
     table["created_at"] = created_at
@@ -227,14 +246,15 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def load_inputs() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, list[dict], dict]:
+def load_inputs() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, list[dict], dict, pd.DataFrame | None]:
     settings = load_settings()
     climate = pd.read_csv(CLIMATE_OUT)
     indices = pd.read_csv(CLIMATE_INDICES_FILE, parse_dates=["month"])
     labels = read_labels(LABELS_OUT)
     with open(RESULTS_OUT, encoding="utf-8") as handle:
         results = json.load(handle)["results"]
-    return climate, indices, labels, results, settings
+    satellite = pd.read_csv(CCI_SM_FILE) if CCI_SM_FILE.exists() else None
+    return climate, indices, labels, results, settings, satellite
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -244,9 +264,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out-dir", type=Path, default=FORECASTS_DIR, help=f"default {FORECASTS_DIR}")
     args = parser.parse_args(argv)
     try:
-        climate, indices, labels, results, settings = load_inputs()
+        climate, indices, labels, results, settings, satellite = load_inputs()
         table, path = issue(
-            climate, indices, labels, results, settings, args.season, args.year, args.out_dir, git_model_version(), utc_now()
+            climate, indices, labels, results, settings, args.season, args.year, args.out_dir,
+            git_model_version(), utc_now(), satellite,
         )
     except (OSError, ValueError, KeyError) as error:
         print(f"forecast: failed: {error}", file=sys.stderr)

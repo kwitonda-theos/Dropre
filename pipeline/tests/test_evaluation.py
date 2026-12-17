@@ -70,9 +70,9 @@ def test_cross_validate_predicts_each_block_from_the_other_years(monkeypatch) ->
     calls: list[set[int]] = []
     real_build = ev.build_features
 
-    def recording_build(climate, indices, reference_years):
+    def recording_build(climate, indices, reference_years, satellite_soil=None):
         calls.append(set(reference_years))
-        return real_build(climate, indices, reference_years)
+        return real_build(climate, indices, reference_years, satellite_soil)
 
     monkeypatch.setattr(ev, "build_features", recording_build)
     out = ev.cross_validate(climate, indices, labels, bl.predict_baselines, folds)

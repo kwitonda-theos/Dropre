@@ -44,6 +44,9 @@ Start with your first real slice of functionality.
   - [x] 21b. Language switch: Kinyarwanda under a /rw/ path prefix with a draft rw.json for all screens and the brief, and a visible English/Kinyarwanda switch (decided: no draft banner; the native-speaker review follows in 21c).
   - [x] 21c. Native-speaker review: apply the reviewer's corrections (including season names) and turn Kinyarwanda on for users.
 - [ ] 22. Extra inputs: test seasonal forecasts, vegetation and satellite soil moisture as model inputs, kept only if skill improves.
+  - [x] 22a. Satellite soil moisture: download ESA CCI soil moisture (combined, via CDS), average it to districts, add it as a feature and compare the Random Forest with and without it (decided: kept for a season only if the overall Brier score improves on both moderate and severe).
+  - [ ] 22b. Vegetation: download NDVI, average it to districts, and test it as an input with the same comparison and keep rule.
+  - [ ] 22c. Seasonal forecasts: download seasonal rainfall forecasts, average them to districts, and test them as an input with the same comparison and keep rule.
 - [ ] 23. In-season updates: 10-day dry-spell and onset monitoring that can alert even when the seasonal outlook looks wet.
 
 ## Pre-build tasks (not features)

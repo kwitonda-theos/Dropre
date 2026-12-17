@@ -23,6 +23,10 @@ TIERS_FILE = REPO_ROOT / "pipeline" / "tiers.json"
 PROCESSED_DIR = REPO_ROOT / "data" / "processed"
 # District boundaries (30 polygons; `shapeName` is the district name): tracked.
 BOUNDARIES_FILE = REPO_ROOT / "data" / "boundaries" / "geoBoundaries-RWA-ADM2.geojson"
+# ESA CCI satellite soil moisture per district and month, written by
+# district_cci_sm.py: tracked. Its raw NetCDF files are gitignored.
+CCI_SM_FILE = PROCESSED_DIR / "cci_soil_moisture_district_monthly.csv"
+CCI_SM_DIR = RAW_DIR / "cci_sm" / "monthly"
 # ONI and DMI monthly series, written by climate_indices.py: tracked.
 CLIMATE_INDICES_FILE = PROCESSED_DIR / "climate_indices.csv"
 # Hand-collected drought reports used to check the labels: tracked.

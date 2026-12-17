@@ -15,7 +15,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from dropre_pipeline.features import FEATURE_NAMES
+from dropre_pipeline.features import CANDIDATE_FEATURES, FEATURE_NAMES
 
 KEYS = ["district", "season", "year"]
 OUTPUT_COLUMNS = KEYS + ["target", "model", "probability", "observed"]
@@ -50,9 +50,11 @@ def model_table(features: pd.DataFrame, labels: pd.DataFrame) -> pd.DataFrame:
 
     `features` is the long table from `build_features`; only keys present in both
     tables are kept. Missing feature values stay NaN; empty labels stay NA.
+    Candidate inputs get a column too (NaN when not built); the baselines use
+    only FEATURE_NAMES.
     """
     wide = features.pivot(index=KEYS, columns="feature_name", values="value")
-    wide = wide.reindex(columns=FEATURE_NAMES).reset_index()
+    wide = wide.reindex(columns=FEATURE_NAMES + CANDIDATE_FEATURES).reset_index()
     wide.columns.name = None
     return wide.merge(labels[KEYS + list(TARGETS.values())], on=KEYS, how="inner")
 

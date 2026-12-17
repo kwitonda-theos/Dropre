@@ -194,6 +194,7 @@ def test_main_writes_csv(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Non
     monkeypatch.setattr(ft, "CLIMATE_OUT", climate_file)
     monkeypatch.setattr(ft, "CLIMATE_INDICES_FILE", indices_file)
     monkeypatch.setattr(ft, "FEATURES_OUT", out)
+    monkeypatch.setattr(ft, "CCI_SM_FILE", tmp_path / "no_cci.csv")
     assert ft.main() == 0
     written = pd.read_csv(out)
     assert list(written.columns) == ft.COLUMNS
@@ -208,3 +209,77 @@ def test_main_fails_cleanly_without_input(monkeypatch: pytest.MonkeyPatch, tmp_p
     assert ft.main() == 1
     assert "features: failed" in capsys.readouterr().err
     assert not (tmp_path / "out.csv").exists()
+
+
+# ---------- satellite soil moisture (candidate input) ----------
+
+
+def satellite_table(districts: list[str], years: range, seed: int = 2) -> pd.DataFrame:
+    rng = np.random.default_rng(seed)
+    rows = [(d, y, m) for d in districts for y in years for m in range(1, 13)]
+    df = pd.DataFrame(rows, columns=["district", "year", "month"])
+    df["sm_m3"] = rng.normal(0.25, 0.04, size=len(df))
+    return df
+
+
+def test_cci_lag_uses_july_for_a_and_january_for_b() -> None:
+    assert ft.latest_known_month(pd.Timestamp("2023-08-31"), ft.CCI_SM) == pd.Timestamp("2023-07-01")
+    # Jan 31 + 17 days = Feb 17, before the Season B issue date.
+    assert ft.latest_known_month(pd.Timestamp("2023-02-28"), ft.CCI_SM) == pd.Timestamp("2023-01-01")
+    assert ft.known_at(pd.Timestamp("2023-01-01"), ft.CCI_SM) == pd.Timestamp("2023-02-17")
+
+
+def test_no_satellite_table_gives_no_candidate_rows(built: pd.DataFrame) -> None:
+    assert not built["feature_name"].isin(ft.CANDIDATE_FEATURES).any()
+
+
+def test_satellite_feature_matches_its_anomaly_and_leaves_others_unchanged(built: pd.DataFrame) -> None:
+    climate, satellite = climate_table(["A", "B"], YEARS), satellite_table(["A", "B"], YEARS)
+    with_sat = ft.build_features(climate, index_table(1985, 2013), REFERENCE, satellite)
+    ft.check_known(with_sat)
+    others = with_sat[~with_sat["feature_name"].isin(ft.CANDIDATE_FEATURES)].reset_index(drop=True)
+    pd.testing.assert_frame_equal(others, built)
+    candidate = with_sat[with_sat["feature_name"] == "cci_sm_anomaly"].set_index(["district", "season", "year"])
+    assert len(candidate) == len(built.drop_duplicates(["district", "season", "year"]))
+    anomaly = ft.soil_anomaly(satellite, REFERENCE, column="sm_m3")
+    expected = anomaly[(satellite["district"] == "B") & (satellite["year"] == 2005) & (satellite["month"] == 1)]
+    assert candidate.loc[("B", "B", 2005), "value"] == pytest.approx(expected.iloc[0])
+    assert candidate.loc[("B", "B", 2005), "known_at"] == pd.Timestamp("2005-02-17")
+    expected = anomaly[(satellite["district"] == "A") & (satellite["year"] == 2005) & (satellite["month"] == 7)]
+    assert candidate.loc[("A", "A", 2005), "value"] == pytest.approx(expected.iloc[0])
+
+
+def test_satellite_anomaly_uses_reference_years_only() -> None:
+    climate, satellite = climate_table(["A"], YEARS), satellite_table(["A"], YEARS)
+    changed = satellite.copy()
+    changed.loc[changed["year"] >= 2010, "sm_m3"] += 1.0
+    base = ft.build_features(climate, index_table(1985, 2013), REFERENCE, satellite)
+    result = ft.build_features(climate, index_table(1985, 2013), REFERENCE, changed)
+    early = base["year"] < 2010
+    pd.testing.assert_frame_equal(result[early], base[early])
+
+
+def test_missing_satellite_month_gives_empty_value() -> None:
+    climate, satellite = climate_table(["A"], YEARS), satellite_table(["A"], YEARS)
+    satellite.loc[(satellite["year"] == 2005) & (satellite["month"] == 7), "sm_m3"] = np.nan
+    satellite = satellite[~((satellite["year"] == 2006) & (satellite["month"] == 7))]
+    features = wide(ft.build_features(climate, index_table(1985, 2013), REFERENCE, satellite))
+    assert np.isnan(features.loc[("A", "A", 2005), "cci_sm_anomaly"])
+    assert np.isnan(features.loc[("A", "A", 2006), "cci_sm_anomaly"])
+    assert np.isfinite(features.loc[("A", "A", 2007), "cci_sm_anomaly"])
+
+
+def test_main_adds_candidate_when_satellite_file_exists(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    climate_file, indices_file, cci_file = tmp_path / "climate.csv", tmp_path / "indices.csv", tmp_path / "cci.csv"
+    climate_table(["A"], YEARS).to_csv(climate_file, index=False)
+    index_table(1985, 2013).to_csv(indices_file, index=False, date_format="%Y-%m-%d")
+    satellite_table(["A"], YEARS).to_csv(cci_file, index=False)
+    out = tmp_path / "features_season.csv"
+    monkeypatch.setattr(ft, "CLIMATE_OUT", climate_file)
+    monkeypatch.setattr(ft, "CLIMATE_INDICES_FILE", indices_file)
+    monkeypatch.setattr(ft, "CCI_SM_FILE", cci_file)
+    monkeypatch.setattr(ft, "FEATURES_OUT", out)
+    assert ft.main() == 0
+    written = pd.read_csv(out)
+    assert "cci_sm_anomaly" in set(written["feature_name"])
+    assert (written["known_at"] <= written["issue_date"]).all()
