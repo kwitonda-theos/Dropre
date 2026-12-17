@@ -23,7 +23,7 @@ from dropre_pipeline.drought_labels import (
     season_labels,
     standardized_table,
 )
-from dropre_pipeline.paths import CCI_SM_FILE, CLIMATE_INDICES_FILE, FEATURES_DIR
+from dropre_pipeline.paths import CCI_SM_FILE, CLIMATE_INDICES_FILE, FEATURES_DIR, SEAS5_FILE
 
 FEATURES_OUT = FEATURES_DIR / "features_season.csv"
 COLUMNS = ["district", "season", "year", "issue_date", "feature_name", "value", "known_at"]
@@ -34,11 +34,14 @@ ISSUE_MONTH: dict[str, int] = {"A": 8, "B": 2}
 PREVIOUS_SEASON: dict[str, tuple[str, int]] = {"A": ("B", 0), "B": ("A", -1)}
 # Season -> last month of its rain window (as in drought_labels.SEASONS).
 SEASON_END_MONTH: dict[str, int] = {"A": 12, "B": 5}
+# Season -> start month of the SEAS5 forecast used for it (as in district_seas5.START_MONTH).
+SEAS5_START_MONTH: dict[str, int] = {"A": 8, "B": 2}
 
 CLIMATE = "climate"
 ONI = "nino34_oni"
 DMI = "iod_dmi"
 CCI_SM = "cci_sm"
+SEAS5 = "seas5"
 # Days after a month ends before its value is published. Evidence:
 # - climate: CHIRPS v3 final monthly data appears in the following month; 30 days
 #   is a conservative allowance (ERA5-Land is faster, ~5 days).
@@ -46,7 +49,11 @@ CCI_SM = "cci_sm"
 # - DMI: the NOAA PSL file fetched on 2026-12-10 ended at May 2026 (May 31 + 193 days).
 # - cci_sm: November 2026 was in the CDS satellite-soil-moisture ICDR on 2026-12-17
 #   (Nov 30 + 17 days); see district_cci_sm.py.
-LAG_DAYS: dict[str, int] = {CLIMATE: 30, ONI: 15, DMI: 193, CCI_SM: 17}
+# - seas5: counted from day 1 of the start month, not a month end. The CDS page
+#   gives ECMWF's release as the 6th at 12 UTC, older C3S documentation the 13th
+#   at 12 UTC; the later one is used, so a start is known on the 14th. See
+#   district_seas5.py.
+LAG_DAYS: dict[str, int] = {CLIMATE: 30, ONI: 15, DMI: 193, CCI_SM: 17, SEAS5: 13}
 
 FEATURE_NAMES = [
     "oni_latest",
@@ -62,7 +69,7 @@ FEATURE_NAMES = [
 ]
 # Inputs under test (feature 22): built when their table is given, but used by a
 # model only once `extra_inputs.py` shows they improve its skill.
-CANDIDATE_FEATURES = ["cci_sm_anomaly"]
+CANDIDATE_FEATURES = ["cci_sm_anomaly", "seas5_rain_anomaly"]
 
 
 # ---------- dates ----------
@@ -80,6 +87,11 @@ def issue_date(season: str, year: int) -> pd.Timestamp:
 def known_at(month_start: pd.Timestamp, source: str) -> pd.Timestamp:
     """When a month's value from `source` is published."""
     return month_end(month_start) + pd.Timedelta(days=LAG_DAYS[source])
+
+
+def forecast_known_at(start: pd.Timestamp) -> pd.Timestamp:
+    """When a SEAS5 forecast started in the month of `start` is published."""
+    return pd.Timestamp(start.year, start.month, 1) + pd.Timedelta(days=LAG_DAYS[SEAS5])
 
 
 def latest_known_month(issue: pd.Timestamp, source: str) -> pd.Timestamp:
@@ -102,6 +114,16 @@ def soil_anomaly(climate: pd.DataFrame, reference_years: set[int], column: str =
     stats.loc[(stats["n"] < MIN_VALUES) | ~(stats["std"] > 0), ["mean", "std"]] = np.nan
     joined = climate[["district", "month"]].join(stats, on=["district", "month"])
     return (climate[column] - joined["mean"]) / joined["std"]
+
+
+def seasonal_anomaly(seasonal: pd.DataFrame, reference_years: set[int]) -> pd.Series:
+    """SEAS5 season totals as z-scores per district and season against the reference years.
+
+    Indexed by (district, season, year); same minimum count and zero-spread rules as `soil_anomaly`.
+    """
+    renamed = seasonal.rename(columns={"season": "month", "rain_mm": "value"})
+    anomaly = soil_anomaly(renamed, reference_years, column="value")
+    return pd.Series(anomaly.to_numpy(), index=pd.MultiIndex.from_frame(seasonal[["district", "season", "year"]]))
 
 
 def _index_series(indices: pd.DataFrame, name: str) -> pd.Series:
@@ -133,6 +155,7 @@ def build_features(
     indices: pd.DataFrame,
     reference_years: set[int],
     satellite_soil: pd.DataFrame | None = None,
+    seasonal: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """Long feature table: one row per district, season, year and feature.
 
@@ -142,6 +165,10 @@ def build_features(
     latest known month; missing inputs give NaN values. `satellite_soil` is the
     CCI district table (`district, year, month, sm_m3`); when given, every row
     also gets `cci_sm_anomaly` from the latest CCI month known by the issue date.
+    `seasonal` is the SEAS5 district table (`district, season, year, start_month,
+    rain_mm`); when given, every row also gets `seas5_rain_anomaly` from the
+    forecast started in that season's start month, known on its release date
+    (NaN when it is missing or released after the issue date).
     """
     climate = climate.sort_values(["district", "year", "month"], ignore_index=True)
     standardized, _ = standardized_table(climate, reference_years)
@@ -156,6 +183,8 @@ def build_features(
             anomaly.to_numpy(), index=pd.MultiIndex.from_frame(satellite_soil[["district", "year", "month"]])
         )
 
+    forecast = seasonal_anomaly(seasonal, reference_years) if seasonal is not None else None
+
     rows: list[tuple] = []
     years = range(int(climate["year"].min()), int(climate["year"].max()) + 2)
     for season in ISSUE_MONTH:
@@ -169,6 +198,7 @@ def build_features(
             shared = _index_features(oni, issue, ONI, "oni") + _index_features(dmi, issue, DMI, "dmi")
             sat_month = latest_known_month(issue, CCI_SM)
             sat_known = known_at(sat_month, CCI_SM)
+            released = forecast_known_at(pd.Timestamp(year, SEAS5_START_MONTH[season], 1))
             for district in climate["district"].unique():
                 key = (district, month.year, month.month)
                 if key not in by_month.index:
@@ -186,6 +216,11 @@ def build_features(
                 if satellite is not None:
                     value = satellite.get((district, sat_month.year, sat_month.month), np.nan)
                     values.append(("cci_sm_anomaly", value, sat_known))
+                if forecast is not None:
+                    if released <= issue:
+                        values.append(("seas5_rain_anomaly", forecast.get((district, season, year), np.nan), released))
+                    else:
+                        values.append(("seas5_rain_anomaly", np.nan, issue))
                 rows.extend((district, season, year, issue, name, value, when) for name, value, when in values)
 
     features = pd.DataFrame(rows, columns=COLUMNS)
@@ -202,7 +237,8 @@ def main() -> int:
         climate = pd.read_csv(CLIMATE_OUT)
         indices = pd.read_csv(CLIMATE_INDICES_FILE, parse_dates=["month"])
         satellite = pd.read_csv(CCI_SM_FILE) if CCI_SM_FILE.exists() else None
-        features = build_features(climate, indices, set(climate["year"].unique().tolist()), satellite)
+        seasonal = pd.read_csv(SEAS5_FILE) if SEAS5_FILE.exists() else None
+        features = build_features(climate, indices, set(climate["year"].unique().tolist()), satellite, seasonal)
         out = features.copy()
         for column in ("issue_date", "known_at"):
             out[column] = out[column].dt.strftime("%Y-%m-%d")
@@ -216,7 +252,8 @@ def main() -> int:
     for season, group in keys.groupby("season"):
         print(f"  Season {season}: {len(group)} district-years, {group['year'].min()} to {group['year'].max()}")
     filled = features.groupby("feature_name")["value"].agg(lambda v: v.notna().sum())
-    for name in FEATURE_NAMES + (CANDIDATE_FEATURES if satellite is not None else []):
+    found = {"cci_sm_anomaly": satellite is not None, "seas5_rain_anomaly": seasonal is not None}
+    for name in FEATURE_NAMES + [name for name in CANDIDATE_FEATURES if found[name]]:
         print(f"  {name}: {filled.get(name, 0)} of {len(keys)} filled")
     return 0
 

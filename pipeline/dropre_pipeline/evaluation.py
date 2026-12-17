@@ -38,7 +38,7 @@ from dropre_pipeline.baselines import (
 )
 from dropre_pipeline.drought_labels import CLIMATE_OUT, LABELS_OUT, _write_csv
 from dropre_pipeline.features import build_features
-from dropre_pipeline.paths import CCI_SM_FILE, CLIMATE_INDICES_FILE, EVALUATION_DIR, FEATURES_DIR
+from dropre_pipeline.paths import CCI_SM_FILE, CLIMATE_INDICES_FILE, EVALUATION_DIR, FEATURES_DIR, SEAS5_FILE
 from dropre_pipeline.calibration import predict_random_forest_models
 from dropre_pipeline.tiers import assign_tiers, is_drought_call, load_settings, reference_rates
 from dropre_pipeline.xgboost_model import predict_xgboost
@@ -73,18 +73,21 @@ def cross_validate(
     predict: Predictor,
     folds: list[list[int]],
     satellite_soil: pd.DataFrame | None = None,
+    seasonal: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """Out-of-sample predictions: each fold's years predicted by a fit on the other labelled years.
 
     Features are rebuilt for each fold with the training years as reference years;
-    `satellite_soil` is passed on to `build_features`.
+    `satellite_soil` and `seasonal` are passed on to `build_features`.
     """
     years = set(labelled_years(labels))
     frames = []
     for fold in folds:
         test_years = set(fold)
         train_years = years - test_years
-        features = build_features(climate, indices, reference_years=train_years, satellite_soil=satellite_soil)
+        features = build_features(
+            climate, indices, reference_years=train_years, satellite_soil=satellite_soil, seasonal=seasonal
+        )
         table = model_table(features, labels)
         frames.append(predict(table, train_years, test_years))
     out = pd.concat(frames, ignore_index=True)[PREDICTION_COLUMNS]
@@ -244,8 +247,11 @@ def main() -> int:
         indices = pd.read_csv(CLIMATE_INDICES_FILE, parse_dates=["month"])
         labels = read_labels(LABELS_OUT)
         satellite = pd.read_csv(CCI_SM_FILE)
+        seasonal = pd.read_csv(SEAS5_FILE)
         folds = year_blocks(labelled_years(labels))
-        predictions = cross_validate(climate, indices, labels, predict_all_models, folds, satellite_soil=satellite)
+        predictions = cross_validate(
+            climate, indices, labels, predict_all_models, folds, satellite_soil=satellite, seasonal=seasonal
+        )
         results = score(predictions, settings)
         _write_csv(predictions, PREDICTIONS_OUT)
         _write_json(

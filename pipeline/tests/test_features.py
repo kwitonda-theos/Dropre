@@ -195,6 +195,7 @@ def test_main_writes_csv(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Non
     monkeypatch.setattr(ft, "CLIMATE_INDICES_FILE", indices_file)
     monkeypatch.setattr(ft, "FEATURES_OUT", out)
     monkeypatch.setattr(ft, "CCI_SM_FILE", tmp_path / "no_cci.csv")
+    monkeypatch.setattr(ft, "SEAS5_FILE", tmp_path / "no_seas5.csv")
     assert ft.main() == 0
     written = pd.read_csv(out)
     assert list(written.columns) == ft.COLUMNS
@@ -205,6 +206,8 @@ def test_main_writes_csv(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Non
 def test_main_fails_cleanly_without_input(monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
                                           capsys: pytest.CaptureFixture[str]) -> None:
     monkeypatch.setattr(ft, "CLIMATE_OUT", tmp_path / "missing.csv")
+    monkeypatch.setattr(ft, "CCI_SM_FILE", tmp_path / "no_cci.csv")
+    monkeypatch.setattr(ft, "SEAS5_FILE", tmp_path / "no_seas5.csv")
     monkeypatch.setattr(ft, "FEATURES_OUT", tmp_path / "out.csv")
     assert ft.main() == 1
     assert "features: failed" in capsys.readouterr().err
@@ -278,8 +281,99 @@ def test_main_adds_candidate_when_satellite_file_exists(monkeypatch: pytest.Monk
     monkeypatch.setattr(ft, "CLIMATE_OUT", climate_file)
     monkeypatch.setattr(ft, "CLIMATE_INDICES_FILE", indices_file)
     monkeypatch.setattr(ft, "CCI_SM_FILE", cci_file)
+    monkeypatch.setattr(ft, "SEAS5_FILE", tmp_path / "no_seas5.csv")
     monkeypatch.setattr(ft, "FEATURES_OUT", out)
     assert ft.main() == 0
     written = pd.read_csv(out)
     assert "cci_sm_anomaly" in set(written["feature_name"])
     assert (written["known_at"] <= written["issue_date"]).all()
+
+
+# ---------- seasonal forecast candidate ----------
+
+
+def seasonal_table(districts: list[str], years: range, seed: int = 3) -> pd.DataFrame:
+    rng = np.random.default_rng(seed)
+    rows = [(d, s, y, ft.SEAS5_START_MONTH[s]) for d in districts for s in ("A", "B") for y in years]
+    df = pd.DataFrame(rows, columns=["district", "season", "year", "start_month"])
+    df["rain_mm"] = rng.normal(400.0, 60.0, size=len(df))
+    df["system"] = "51"
+    return df
+
+
+def test_forecast_known_at_counts_from_the_start_month() -> None:
+    assert ft.forecast_known_at(pd.Timestamp("2023-08-01")) == pd.Timestamp("2023-08-14")
+    assert ft.forecast_known_at(pd.Timestamp("2024-02-01")) == pd.Timestamp("2024-02-14")
+
+
+def test_seasonal_candidate_uses_the_season_start_and_release_date() -> None:
+    climate = climate_table(["A"], YEARS)
+    seasonal = seasonal_table(["A"], YEARS)
+    features = ft.build_features(climate, index_table(1985, 2013), REFERENCE, seasonal=seasonal)
+    rows = features[features["feature_name"] == "seas5_rain_anomaly"].set_index(["season", "year"])
+    assert rows.loc[("A", 2005), "known_at"] == pd.Timestamp("2005-08-14")  # August start
+    assert rows.loc[("B", 2005), "known_at"] == pd.Timestamp("2005-02-14")  # February start
+    assert (features["known_at"] <= features["issue_date"]).all()
+    # Season A 2005 uses that year's A forecast and no other row.
+    reference = seasonal[(seasonal["season"] == "A") & seasonal["year"].isin(REFERENCE)]["rain_mm"]
+    value = seasonal.set_index(["season", "year"]).loc[("A", 2005), "rain_mm"]
+    expected = (value - reference.mean()) / reference.std()
+    assert rows.loc[("A", 2005), "value"] == pytest.approx(expected)
+
+
+def test_seasonal_anomaly_uses_only_reference_years() -> None:
+    seasonal = seasonal_table(["A"], YEARS)
+    base = ft.seasonal_anomaly(seasonal, REFERENCE)
+    changed = seasonal.copy()
+    changed.loc[changed["year"] >= 2010, "rain_mm"] += 500.0
+    result = ft.seasonal_anomaly(changed, REFERENCE)
+    early = (seasonal["year"] < 2010).to_numpy()
+    np.testing.assert_allclose(result.to_numpy()[early], base.to_numpy()[early])
+
+
+def test_seasonal_forecast_released_after_issue_is_nan(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(ft.LAG_DAYS, ft.SEAS5, 40)  # released after the end of the start month
+    features = ft.build_features(
+        climate_table(["A"], YEARS), index_table(1985, 2013), REFERENCE, seasonal=seasonal_table(["A"], YEARS)
+    )
+    rows = features[features["feature_name"] == "seas5_rain_anomaly"]
+    assert len(rows) > 0 and rows["value"].isna().all()
+    assert (rows["known_at"] <= rows["issue_date"]).all()
+
+
+def test_missing_seasonal_forecast_is_nan() -> None:
+    seasonal = seasonal_table(["A"], YEARS)
+    seasonal = seasonal[~((seasonal["season"] == "B") & (seasonal["year"] == 2006))]
+    features = wide(ft.build_features(climate_table(["A"], YEARS), index_table(1985, 2013), REFERENCE, seasonal=seasonal))
+    assert np.isnan(features.loc[("A", "B", 2006), "seas5_rain_anomaly"])
+    assert np.isfinite(features.loc[("A", "B", 2007), "seas5_rain_anomaly"])
+
+
+def test_without_seasonal_table_no_candidate_rows_and_other_features_unchanged() -> None:
+    climate, indices = climate_table(["A", "B"], YEARS), index_table(1985, 2013)
+    satellite = satellite_table(["A", "B"], YEARS)
+    without = ft.build_features(climate, indices, REFERENCE, satellite)
+    assert "seas5_rain_anomaly" not in set(without["feature_name"])
+    with_table = ft.build_features(climate, indices, REFERENCE, satellite, seasonal_table(["A", "B"], YEARS))
+    others = with_table[with_table["feature_name"] != "seas5_rain_anomaly"].reset_index(drop=True)
+    pd.testing.assert_frame_equal(others, without)
+    assert "cci_sm_anomaly" in set(others["feature_name"])
+
+
+def test_main_adds_seasonal_candidate_when_its_file_exists(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys) -> None:
+    climate_file, indices_file, seas5_file = tmp_path / "climate.csv", tmp_path / "indices.csv", tmp_path / "seas5.csv"
+    climate_table(["A"], YEARS).to_csv(climate_file, index=False)
+    index_table(1985, 2013).to_csv(indices_file, index=False, date_format="%Y-%m-%d")
+    seasonal_table(["A"], YEARS).to_csv(seas5_file, index=False)
+    out = tmp_path / "features_season.csv"
+    monkeypatch.setattr(ft, "CLIMATE_OUT", climate_file)
+    monkeypatch.setattr(ft, "CLIMATE_INDICES_FILE", indices_file)
+    monkeypatch.setattr(ft, "CCI_SM_FILE", tmp_path / "no_cci.csv")
+    monkeypatch.setattr(ft, "SEAS5_FILE", seas5_file)
+    monkeypatch.setattr(ft, "FEATURES_OUT", out)
+    assert ft.main() == 0
+    written = pd.read_csv(out)
+    assert "seas5_rain_anomaly" in set(written["feature_name"])
+    assert "cci_sm_anomaly" not in set(written["feature_name"])
+    printed = capsys.readouterr().out
+    assert "seas5_rain_anomaly" in printed and "cci_sm_anomaly" not in printed

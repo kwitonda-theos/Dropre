@@ -1,0 +1,12 @@
+file,season,years,system,product_type,retrieved_utc
+seas5_s51_A_1981-1990.nc,A,1981-1990,51,monthly_mean,2026-12-17T18:38:09Z
+seas5_s51_A_1981-1990.nc,A,1981-1990,51,monthly_mean,2026-12-17T18:39:15Z
+seas5_s51_A_1991-2000.nc,A,1991-2000,51,monthly_mean,2026-12-17T18:53:46Z
+seas5_s51_A_2001-2010.nc,A,2001-2010,51,monthly_mean,2026-12-17T19:06:14Z
+seas5_s51_A_2011-2020.nc,A,2011-2020,51,monthly_mean,2026-12-17T19:18:47Z
+seas5_s51_A_2021-2026.nc,A,2021-2026,51,monthly_mean,2026-12-17T19:29:18Z
+seas5_s51_B_1981-1990.nc,B,1981-1990,51,monthly_mean,2026-12-17T19:35:51Z
+seas5_s51_B_1991-2000.nc,B,1991-2000,51,monthly_mean,2026-12-17T19:42:17Z
+seas5_s51_B_2001-2010.nc,B,2001-2010,51,monthly_mean,2026-12-17T19:48:43Z
+seas5_s51_B_2011-2020.nc,B,2011-2020,51,monthly_mean,2026-12-17T19:51:45Z
+seas5_s51_B_2021-2026.nc,B,2021-2026,51,monthly_mean,2026-12-17T19:54:46Z

@@ -44,6 +44,30 @@ def cci_table(months, value: float = 0.3) -> pd.DataFrame:
     return out.sort_values(["district", "year", "month"], ignore_index=True)
 
 
+def seas5_rows(season: str, year: int, value: float = 400.0) -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "district": NAMES,
+            "season": season,
+            "year": year,
+            "start_month": rf.district_seas5.START_MONTH[season],
+            "rain_mm": value,
+            "system": "51",
+        }
+    )
+
+
+def seas5_table(pairs, value: float = 400.0) -> pd.DataFrame:
+    return pd.concat([seas5_rows(s, y, value) for s, y in pairs], ignore_index=True)
+
+
+def fake_seas5_average(path, season, districts):
+    """`path` is what the fake fetch returned: (season, years)."""
+    fetched_season, years = path
+    assert fetched_season == season
+    return seas5_table([(season, y) for y in years], 500.0), {y: 51 for y in years}, 5
+
+
 def rain_table(months) -> pd.DataFrame:
     return pd.concat([rain_rows(y, m) for y, m in months], ignore_index=True)
 
@@ -370,6 +394,12 @@ def command(tmp_path, monkeypatch):
     rf.write_table(era5_table([(2025, 9), (2025, 10), (2025, 11), (2025, 12)]), era5_path, 4)
     cci_path = tmp_path / "cci.csv"
     rf.write_table(cci_table([(2025, 11), (2025, 12)]), cci_path, 4)
+    seas5_path = tmp_path / "seas5.csv"
+    stored = [(s, y) for s in ("A", "B") for y in range(1981, 2026)]
+    rf.write_table(seas5_table(stored), seas5_path, 4)
+    monkeypatch.setattr(rf, "SEAS5_FILE", seas5_path)
+    monkeypatch.setattr(rf.district_seas5, "fetch_seas5", lambda season, years, client=None: (season, years))
+    monkeypatch.setattr(rf.district_seas5, "average_file", fake_seas5_average)
     labels_path = tmp_path / "labels.csv"
     labels_path.write_text("district,season,year,drought_moderate_or_worse,drought_severe_or_worse\nA,A,2020,True,False\n")
     monkeypatch.setattr(rf, "RAIN_FILE", rain_path)
@@ -409,6 +439,11 @@ def test_command_appends_replaces_and_rebuilds(command, capsys) -> None:
     assert "ERA5-Land: re-fetched 2025-10 to 2025-12, added 2026-01; table ends 2026-01" in out
     assert "ESA CCI soil moisture: added 2026-01; table ends 2026-01" in out
     assert "Existing labels with a changed moderate or severe flag: 0 of 1" in out
+    # 10 March 2026: the February start (Season B, kept) is released; Season A is not kept.
+    assert "ECMWF SEAS5 forecasts: added B 2026" in out
+    seas5 = pd.read_csv(rf.SEAS5_FILE)
+    assert set(seas5.loc[seas5["year"] == 2026, "season"]) == {"B"}
+    assert set(seas5.loc[seas5["year"] == 2026, "rain_mm"]) == {500.0}
     cci = pd.read_csv(cci_path)
     assert rf.last_month(cci) == (2026, 1)
     assert set(cci.loc[cci["year"] == 2026, "sm_m3"]) == {0.2}
@@ -477,4 +512,53 @@ def test_command_fails_cleanly_before_downloading_without_cds_credentials(comman
     assert capsys.readouterr().err.startswith("refresh: failed: CDS client:")
     assert chirps_calls == []
     assert rain_path.read_bytes() == before
+    assert runs == []
+
+
+def test_update_seas5_adds_a_released_start_for_a_kept_season(monkeypatch) -> None:
+    monkeypatch.setattr(rf.random_forest, "KEPT_EXTRA_FEATURES", {"A": [], "B": ["seas5_rain_anomaly"]})
+    monkeypatch.setattr(rf.district_seas5, "average_file", fake_seas5_average)
+    stored = seas5_table([(s, y) for s in ("A", "B") for y in range(1981, 2026)])
+    calls = []
+
+    def fetch(season, years):
+        calls.append((season, years))
+        return season, years
+
+    table, added = rf.update_seas5(stored, None, pd.Timestamp("2026-02-14"), fetch)
+    assert added == [("B", 2026)] and calls == [("B", [2026])]
+    assert len(table) == len(stored) + 30
+
+
+def test_update_seas5_skips_an_unreleased_start(monkeypatch) -> None:
+    monkeypatch.setattr(rf.random_forest, "KEPT_EXTRA_FEATURES", {"A": ["seas5_rain_anomaly"], "B": ["seas5_rain_anomaly"]})
+    stored = seas5_table([(s, y) for s in ("A", "B") for y in range(1981, 2026)] + [("B", 2026)])
+    table, added = rf.update_seas5(stored, None, pd.Timestamp("2026-08-13"), lambda *a: pytest.fail("not released"))
+    assert added == [] and table is stored
+
+
+def test_update_seas5_rejects_a_forecast_missing_districts(monkeypatch) -> None:
+    monkeypatch.setattr(rf.random_forest, "KEPT_EXTRA_FEATURES", {"A": [], "B": ["seas5_rain_anomaly"]})
+
+    def partial(path, season, districts):
+        table, members, cells = fake_seas5_average(path, season, districts)
+        return table.iloc[1:], members, cells
+
+    monkeypatch.setattr(rf.district_seas5, "average_file", partial)
+    stored = seas5_table([(s, y) for s in ("A", "B") for y in range(1981, 2026)])
+    with pytest.raises(ValueError, match="30 districts"):
+        rf.update_seas5(stored, None, pd.Timestamp("2026-03-01"), lambda season, years: (season, years))
+
+
+def test_command_seas5_failure_writes_nothing(command, monkeypatch, capsys) -> None:
+    rain_path, era5_path, runs, cci_path = command
+    before = rain_path.read_bytes(), era5_path.read_bytes(), cci_path.read_bytes(), rf.SEAS5_FILE.read_bytes()
+
+    def fail(season, years, client=None):
+        raise OSError("CDS seasonal-monthly-single-levels: queue full")
+
+    monkeypatch.setattr(rf.district_seas5, "fetch_seas5", fail)
+    assert rf.main() == 1
+    assert "seasonal-monthly-single-levels" in capsys.readouterr().err
+    assert (rain_path.read_bytes(), era5_path.read_bytes(), cci_path.read_bytes(), rf.SEAS5_FILE.read_bytes()) == before
     assert runs == []

@@ -107,3 +107,43 @@ def test_main_fails_cleanly_without_candidate_table(monkeypatch, tmp_path: Path,
 def test_unknown_candidate_is_refused() -> None:
     with pytest.raises(SystemExit):
         ei.main(["not_a_feature"])
+
+
+def test_needed_inputs_include_the_current_forests_extras(monkeypatch) -> None:
+    monkeypatch.setattr(rf, "KEPT_EXTRA_FEATURES", {"A": [], "B": ["cci_sm_anomaly"]})
+    assert ei.needed_inputs("seas5_rain_anomaly") == ["cci_sm_anomaly", "seas5_rain_anomaly"]
+    assert ei.needed_inputs("cci_sm_anomaly") == ["cci_sm_anomaly"]
+    monkeypatch.setattr(rf, "KEPT_EXTRA_FEATURES", {"A": [], "B": []})
+    assert ei.needed_inputs("seas5_rain_anomaly") == ["seas5_rain_anomaly"]
+
+
+def test_season_b_current_forest_includes_cci_when_testing_seas5() -> None:
+    assert "cci_sm_anomaly" in ei.current_features("B", "seas5_rain_anomaly")
+    assert "seas5_rain_anomaly" not in ei.current_features("B", "seas5_rain_anomaly")
+    assert "cci_sm_anomaly" not in ei.current_features("A", "seas5_rain_anomaly")
+
+
+def test_main_passes_every_needed_table(monkeypatch, tmp_path: Path) -> None:
+    cci_file, seas5_file = tmp_path / "cci.csv", tmp_path / "seas5.csv"
+    pd.DataFrame({"x": [1]}).to_csv(cci_file, index=False)
+    pd.DataFrame({"y": [2]}).to_csv(seas5_file, index=False)
+    monkeypatch.setattr(ei, "INPUT_FILES", {"cci_sm_anomaly": cci_file, "seas5_rain_anomaly": seas5_file})
+    monkeypatch.setattr(rf, "KEPT_EXTRA_FEATURES", {"A": [], "B": ["cci_sm_anomaly"]})
+    inputs = ei.read_inputs(ei.needed_inputs("seas5_rain_anomaly"))
+    assert set(inputs) == {"satellite_soil", "seasonal"}
+    assert inputs["satellite_soil"]["x"].tolist() == [1] and inputs["seasonal"]["y"].tolist() == [2]
+
+
+@pytest.mark.parametrize("missing", ["cci_sm_anomaly", "seas5_rain_anomaly"])
+def test_main_fails_when_a_needed_table_is_missing(monkeypatch, tmp_path: Path, capsys, missing: str) -> None:
+    files = {name: tmp_path / f"{name}.csv" for name in ("cci_sm_anomaly", "seas5_rain_anomaly")}
+    for name, path in files.items():
+        if name != missing:
+            pd.DataFrame({"x": [1]}).to_csv(path, index=False)
+    monkeypatch.setattr(ei, "INPUT_FILES", files)
+    monkeypatch.setattr(ei, "RESULTS_OUT", tmp_path / "extra_inputs.json")
+    monkeypatch.setattr(rf, "KEPT_EXTRA_FEATURES", {"A": [], "B": ["cci_sm_anomaly"]})
+    assert ei.main(["seas5_rain_anomaly"]) == 1
+    err = capsys.readouterr().err
+    assert "extra_inputs: failed" in err and files[missing].name in err
+    assert not (tmp_path / "extra_inputs.json").exists()

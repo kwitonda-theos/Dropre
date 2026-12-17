@@ -15,6 +15,10 @@ for that season. Seasons are decided separately.
 Writes `data/evaluation/extra_inputs.json` (tracked), keyed by candidate:
 rerunning a candidate replaces only its own entry.
 
+Both forests are built from the tables of every extra input the current forest
+uses (for either season) plus the candidate's own, so "current" is the real
+current model.
+
 Run from `pipeline/`:  python -m dropre_pipeline.extra_inputs cci_sm_anomaly
 """
 
@@ -38,16 +42,34 @@ from dropre_pipeline.evaluation import (
     labelled_years,
 )
 from dropre_pipeline.features import CANDIDATE_FEATURES
-from dropre_pipeline.paths import CCI_SM_FILE, CLIMATE_INDICES_FILE, EVALUATION_DIR
+from dropre_pipeline.paths import CCI_SM_FILE, CLIMATE_INDICES_FILE, EVALUATION_DIR, SEAS5_FILE
 
 RESULTS_OUT = EVALUATION_DIR / "extra_inputs.json"
 CURRENT = random_forest.MODEL
-# Candidate -> the table `build_features` needs to make it.
-INPUT_FILES = {"cci_sm_anomaly": CCI_SM_FILE}
+# Candidate -> the table `build_features` needs to make it, and the argument it goes in.
+INPUT_FILES = {"cci_sm_anomaly": CCI_SM_FILE, "seas5_rain_anomaly": SEAS5_FILE}
+INPUT_ARGUMENTS = {"cci_sm_anomaly": "satellite_soil", "seas5_rain_anomaly": "seasonal"}
 
 
 def with_model(candidate: str) -> str:
     return f"{CURRENT}+{candidate}"
+
+
+def needed_inputs(candidate: str) -> list[str]:
+    """`candidate` plus every extra input the current forest uses for either season."""
+    used = {name for season in ("A", "B") for name in random_forest.rf_features(season) if name in INPUT_FILES}
+    return sorted(used | {candidate})
+
+
+def read_inputs(names: list[str]) -> dict[str, pd.DataFrame]:
+    """The `build_features` keyword arguments for `names`. Raises OSError naming a missing table."""
+    tables = {}
+    for name in names:
+        path = INPUT_FILES[name]
+        if not path.exists():
+            raise OSError(f"{path} is missing; it is needed for {name}")
+        tables[INPUT_ARGUMENTS[name]] = pd.read_csv(path)
+    return tables
 
 
 def current_features(season: str, candidate: str) -> list[str]:
@@ -133,14 +155,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     start = time.monotonic()
     try:
+        inputs = read_inputs(needed_inputs(args.candidate))
         climate = pd.read_csv(CLIMATE_OUT)
         indices = pd.read_csv(CLIMATE_INDICES_FILE, parse_dates=["month"])
         labels = read_labels(LABELS_OUT)
-        satellite = pd.read_csv(INPUT_FILES[args.candidate])
         folds = year_blocks(labelled_years(labels))
-        predictions = cross_validate(
-            climate, indices, labels, comparison_predictor(args.candidate), folds, satellite_soil=satellite
-        )
+        predictions = cross_validate(climate, indices, labels, comparison_predictor(args.candidate), folds, **inputs)
         entry = compare(predictions, args.candidate)
         write_entry(args.candidate, entry)
     except (OSError, ValueError, KeyError) as error:

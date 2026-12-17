@@ -68,16 +68,22 @@ def test_cross_validate_predicts_each_block_from_the_other_years(monkeypatch) ->
     assert len(folds) == 3
 
     calls: list[set[int]] = []
+    passed: list = []
     real_build = ev.build_features
 
-    def recording_build(climate, indices, reference_years, satellite_soil=None):
+    def recording_build(climate, indices, reference_years, satellite_soil=None, seasonal=None):
         calls.append(set(reference_years))
-        return real_build(climate, indices, reference_years, satellite_soil)
+        passed.append((satellite_soil, seasonal))
+        return real_build(climate, indices, reference_years)  # the markers below are not real tables
 
     monkeypatch.setattr(ev, "build_features", recording_build)
-    out = ev.cross_validate(climate, indices, labels, bl.predict_baselines, folds)
+    soil, seasonal = object(), object()
+    out = ev.cross_validate(
+        climate, indices, labels, bl.predict_baselines, folds, satellite_soil=soil, seasonal=seasonal
+    )
 
     assert calls == [set(years) - set(fold) for fold in folds]
+    assert all(s is soil and f is seasonal for s, f in passed)
     assert list(out.columns) == ev.PREDICTION_COLUMNS
     assert len(out) == len(labels) * len(bl.TARGETS) * len(bl.BASELINES)
     assert not out.duplicated(bl.KEYS + ["target", "model"]).any()

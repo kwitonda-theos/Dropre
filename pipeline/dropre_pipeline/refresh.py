@@ -3,8 +3,10 @@
 Appends new CHIRPS v3 months to `rainfall_district.csv`, new ERA5-Land months
 to `era5land_district_monthly.csv` (re-fetching the last 3 stored ERA5-Land
 months, which are preliminary) and new ESA CCI satellite soil-moisture months
-to `cci_soil_moisture_district_monthly.csv`, then reruns the climate-index and
-drought-label commands. It needs no raw history: only months after the last
+to `cci_soil_moisture_district_monthly.csv`, adds each newly released ECMWF
+SEAS5 forecast for the seasons whose forest uses it to
+`seas5_district_season.csv`, then reruns the climate-index and drought-label
+commands. It needs no raw history: only months after the last
 stored one are downloaded. Nothing is written unless every source downloads
 and validates.
 
@@ -24,10 +26,18 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from dropre_pipeline import climate_indices, district_cci_sm, district_era5land, district_rainfall, drought_labels
+from dropre_pipeline import (
+    climate_indices,
+    district_cci_sm,
+    district_era5land,
+    district_rainfall,
+    district_seas5,
+    drought_labels,
+    random_forest,
+)
 from dropre_pipeline.baselines import TARGETS, read_labels
 from dropre_pipeline.drought_labels import ERA5_FILE, LABELS_OUT, RAIN_FILE
-from dropre_pipeline.paths import BOUNDARIES_FILE, CCI_SM_FILE, RAW_DIR
+from dropre_pipeline.paths import BOUNDARIES_FILE, CCI_SM_FILE, RAW_DIR, SEAS5_FILE
 from dropre_pipeline.reported_events import DISTRICTS
 
 CHIRPS_BASE = "https://data.chc.ucsb.edu/products/CHIRPS/v3.0/monthly/africa/tifs/"
@@ -366,6 +376,29 @@ def update_cci(cci: pd.DataFrame, districts, until: Month, fetch: Callable[[list
     return table.sort_values(["district", "year", "month"], ignore_index=True), added
 
 
+def update_seas5(seas5: pd.DataFrame, districts, now: pd.Timestamp, fetch: Callable[[str, list[int]], Path]):
+    """Add every released SEAS5 forecast not yet stored, for the seasons whose forest uses it.
+
+    Stored forecasts are kept. Returns (table, (season, year) pairs added).
+    Raises ValueError when a new forecast lacks a value for one of the 30 districts.
+    """
+    seasons = {s for s in district_seas5.START_MONTH if "seas5_rain_anomaly" in random_forest.rf_features(s)}
+    stored = district_seas5.stored_pairs(seas5)
+    todo = [pair for pair in district_seas5.wanted_pairs(now) if pair[0] in seasons and pair not in stored]
+    if not todo:
+        return seas5, []
+    table, _, _ = district_seas5.update(seas5, districts, todo, fetch)
+    for season, year in todo:
+        rows = table[(table["season"] == season) & (table["year"] == year) & table["rain_mm"].notna()]
+        missing = DISTRICTS - set(rows["district"])
+        if missing or len(rows) != len(DISTRICTS):
+            raise ValueError(
+                f"SEAS5 Season {season} {year}: expected a value for each of the 30 districts, got {len(rows)}"
+                + (f" (missing {', '.join(sorted(missing))})" if missing else "")
+            )
+    return table, todo
+
+
 def changed_labels(before: pd.DataFrame, after: pd.DataFrame) -> int:
     """Existing (district, season, year) labels whose moderate or severe flag changed."""
     keys = ["district", "season", "year"]
@@ -397,9 +430,16 @@ def main() -> int:
         rain = pd.read_csv(RAIN_FILE)
         era5 = pd.read_csv(ERA5_FILE)
         cci = pd.read_csv(CCI_SM_FILE)
+        seas5 = pd.read_csv(SEAS5_FILE, dtype={"system": str})
         rain_table, rain_added = update_rain(rain, districts, until, lambda y, m: fetch_chirps(y, m))
         era5_table, era5_months, replaced = update_era5(era5, districts, until, lambda months: fetch_era5land(months, client=client))
         cci_table, cci_added = update_cci(cci, districts, until, lambda months: district_cci_sm.fetch_cci(months, client=client))
+        seas5_table, seas5_added = update_seas5(
+            seas5,
+            districts,
+            pd.Timestamp(utc_now().replace(tzinfo=None)),
+            lambda season, years: district_seas5.fetch_seas5(season, years, client=client),
+        )
     except (OSError, ValueError, KeyError) as error:
         print(f"refresh: failed: {error}", file=sys.stderr)
         return 1
@@ -408,6 +448,7 @@ def main() -> int:
         write_table(rain_table, RAIN_FILE, 3)
         write_table(era5_table, ERA5_FILE, 4)
         write_table(cci_table, CCI_SM_FILE, 4)
+        write_table(seas5_table, SEAS5_FILE, 4)
     except OSError as error:
         print(f"refresh: failed: {error}", file=sys.stderr)
         return 1
@@ -417,6 +458,8 @@ def main() -> int:
         f"table ends {_span([last_month(era5_table)])}"
     )
     print(f"ESA CCI soil moisture: added {_span(cci_added)}; table ends {_span([last_month(cci_table)])}")
+    added = ", ".join(f"{season} {year}" for season, year in seas5_added) or "none"
+    print(f"ECMWF SEAS5 forecasts: added {added}")
 
     if climate_indices.main() != 0:
         print("refresh: failed: climate indices", file=sys.stderr)

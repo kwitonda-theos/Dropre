@@ -27,6 +27,10 @@ BOUNDARIES_FILE = REPO_ROOT / "data" / "boundaries" / "geoBoundaries-RWA-ADM2.ge
 # district_cci_sm.py: tracked. Its raw NetCDF files are gitignored.
 CCI_SM_FILE = PROCESSED_DIR / "cci_soil_moisture_district_monthly.csv"
 CCI_SM_DIR = RAW_DIR / "cci_sm" / "monthly"
+# ECMWF SEAS5 forecast rain per district and season, written by
+# district_seas5.py: tracked. Its raw NetCDF files are gitignored.
+SEAS5_FILE = PROCESSED_DIR / "seas5_district_season.csv"
+SEAS5_DIR = RAW_DIR / "seas5"
 # ONI and DMI monthly series, written by climate_indices.py: tracked.
 CLIMATE_INDICES_FILE = PROCESSED_DIR / "climate_indices.csv"
 # Hand-collected drought reports used to check the labels: tracked.

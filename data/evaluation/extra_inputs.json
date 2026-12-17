@@ -40,5 +40,47 @@
         }
       }
     }
+  },
+  "seas5_rain_anomaly": {
+    "seasons": {
+      "A": {
+        "kept": false,
+        "targets": {
+          "moderate": {
+            "n": 1350,
+            "brier_current": 0.1166,
+            "brier_with": 0.1164,
+            "bss_current": 0.029,
+            "bss_with": 0.0303
+          },
+          "severe": {
+            "n": 1350,
+            "brier_current": 0.0661,
+            "brier_with": 0.0661,
+            "bss_current": 0.0366,
+            "bss_with": 0.0362
+          }
+        }
+      },
+      "B": {
+        "kept": true,
+        "targets": {
+          "moderate": {
+            "n": 1350,
+            "brier_current": 0.1355,
+            "brier_with": 0.1345,
+            "bss_current": 0.0128,
+            "bss_with": 0.0198
+          },
+          "severe": {
+            "n": 1350,
+            "brier_current": 0.0791,
+            "brier_with": 0.0787,
+            "bss_current": -0.0082,
+            "bss_with": -0.0028
+          }
+        }
+      }
+    }
   }
 }

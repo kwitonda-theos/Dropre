@@ -21,8 +21,9 @@ MODEL = "random_forest"
 RF_FEATURES = list(FEATURE_NAMES)
 # Candidate inputs kept per season because they improved both targets' Brier
 # scores in `extra_inputs.py` (see data/evaluation/extra_inputs.json):
-# satellite soil moisture (feature 22a) helped Season B only.
-KEPT_EXTRA_FEATURES: dict[str, list[str]] = {"A": [], "B": ["cci_sm_anomaly"]}
+# satellite soil moisture (feature 22a) and the SEAS5 seasonal rainfall forecast
+# (feature 22c) helped Season B only.
+KEPT_EXTRA_FEATURES: dict[str, list[str]] = {"A": [], "B": ["cci_sm_anomaly", "seas5_rain_anomaly"]}
 N_ESTIMATORS = 300
 RANDOM_STATE = 0
 # Heavily smoothed trees: the year-level inputs (ONI, DMI) give only ~45
