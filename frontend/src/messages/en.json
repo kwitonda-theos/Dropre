@@ -1,0 +1,70 @@
+{
+  "meta": {
+    "title": "Dropre - District drought risk",
+    "description": "Seasonal drought-probability forecasts for Rwanda's 30 districts. Decision support, not an official warning."
+  },
+  "nav": {
+    "brand": "Dropre",
+    "label": "Main",
+    "riskMap": "Risk map"
+  },
+  "notice": {
+    "strong": "Decision support, not an official warning.",
+    "rest": "Escalations are approved by a meteorologist or agronomist before being shared."
+  },
+  "dashboard": {
+    "heading": "Drought risk by district",
+    "headingWithSeason": "Drought risk by district - {season}",
+    "subtitle": "Chance of a rainfall drought (SPI ≤ -1) over {months} {year}, issued before the rains.",
+    "loading": "Loading forecast...",
+    "noForecast": "No forecast has been issued yet.",
+    "notFound": "That forecast was not found.",
+    "notFoundLink": "Show the latest forecast",
+    "serviceError": "The forecast service is not responding. It may be starting up: try again in a minute."
+  },
+  "selector": {
+    "season": "Season",
+    "issueDate": "Issue date",
+    "show": "Show"
+  },
+  "seasons": {
+    "A": "Season A · Sep-Dec {year}",
+    "B": "Season B · Mar-May {year}"
+  },
+  "seasonMonths": {
+    "A": "September-December",
+    "B": "March-May"
+  },
+  "tiers": {
+    "Normal": "Normal",
+    "Watch": "Watch",
+    "Alert": "Alert",
+    "Warning": "Warning",
+    "noSkill": "No skill",
+    "noData": "No data"
+  },
+  "map": {
+    "heading": "30 districts",
+    "label": "Map of Rwanda's districts coloured by drought risk tier, {season}, issued {date}. The table lists the same information.",
+    "districtTitle": "{name}: {tier}, {value}",
+    "historical": "hist. {percent}",
+    "note": "Tier compares the forecast chance with each district's usual (historical) drought rate."
+  },
+  "legend": {
+    "heading": "Risk tiers",
+    "noSkill": "Historical rate shown: the model has no skill here",
+    "noData": "No forecast for this district"
+  },
+  "table": {
+    "heading": "Districts by risk",
+    "district": "District",
+    "tier": "Tier",
+    "chance": "Chance"
+  },
+  "footer": {
+    "issued": "Issued {date}",
+    "dataTo": "Data to {date}",
+    "model": "Model {version}",
+    "disclaimer": "Decision support, not an official warning."
+  }
+}

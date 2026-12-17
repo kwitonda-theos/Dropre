@@ -1,26 +1,62 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* Dropre theme, ported from prototypes/theme.css. Light, calm planning-report
+   look; teal accent for the interface; single-hue drought ramp for risk tiers
+   (colour-blind-safe, always shown with the tier name). */
+@theme {
+  --color-bg: #f7f6f2;
+  --color-surface: #ffffff;
+  --color-surface-sunk: #efede6;
+  --color-border: #dedad0;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-text: #1f2a2e;
+  --color-muted: #5d686c;
+  --color-faint: #8f989b;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-accent: #1d6b6b;
+  --color-accent-soft: #e3efee;
+  --color-accent-ink: #ffffff;
+
+  --color-tier-normal: #f1e9d2;
+  --color-tier-normal-ink: #4a4334;
+  --color-tier-watch: #f0cf62;
+  --color-tier-watch-ink: #3d3000;
+  --color-tier-alert: #dd8230;
+  --color-tier-alert-ink: #2b1400;
+  --color-tier-warning: #842b17;
+  --color-tier-warning-ink: #ffffff;
+  --color-tier-noskill: #e4e6e6;
+  --color-tier-noskill-ink: #4b5457;
+  --color-tier-nodata: #ffffff;
+  --color-tier-nodata-ink: #8f989b;
+  --color-tier-edge: rgba(31, 42, 46, 0.12);
+  --color-tier-hatch: rgba(31, 42, 46, 0.06);
+
+  --color-notice-bg: #fbf5e4;
+  --color-notice-border: #e6d49a;
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Menlo, monospace;
+
+  --radius-sm: 3px;
+  --radius: 6px;
+  --shadow-card: 0 1px 2px rgba(31, 42, 46, 0.06);
+  --container-content: 1200px;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+}
+
+/* Hatching marks "no skill": the historical rate is shown instead. */
+.bg-noskill-hatch {
+  background-color: var(--color-tier-noskill);
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 6px,
+    var(--color-tier-hatch) 6px 8px
+  );
 }
