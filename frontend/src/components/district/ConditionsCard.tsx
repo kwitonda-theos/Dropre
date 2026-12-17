@@ -1,4 +1,4 @@
-import { chartPoints, latestPoint, monthlyUsual, recentWindow, type ChartPoint } from "@/lib/district";
+import { RECENT_MONTHS, recentConditions, type ChartPoint } from "@/lib/district";
 import { format, formatMonth, formatNumber, formatPercent, getMessages } from "@/lib/i18n";
 import type { ClimateMonth } from "@/types/district";
 import type { ReactNode } from "react";
@@ -7,7 +7,6 @@ import { Card } from "./Card";
 const t = getMessages();
 const c = t.conditions;
 
-const MONTHS_SHOWN = 6;
 // Chart frame in viewBox units: plot area between the padding and the month labels.
 const W = 240;
 const H = 120;
@@ -26,18 +25,7 @@ export function ConditionsCard({ rows, dataAsOf }: { rows: ClimateMonth[] | unde
     );
   }
 
-  const window = recentWindow(rows, dataAsOf, MONTHS_SHOWN);
-  const rain = chartPoints(window, "rain_mm", monthlyUsual(rows, "rain_mm"));
-  // Soil moisture as a share of the usual for each month (1 = usual).
-  const soil = chartPoints(window, "soil_m3_l1", monthlyUsual(rows, "soil_m3_l1")).map(
-    (point): ChartPoint => ({
-      ...point,
-      value: point.value !== null && point.usual ? point.value / point.usual : null,
-      usual: 1,
-    }),
-  );
-  const latestRain = latestPoint(rain);
-  const latestSoil = latestPoint(soil);
+  const { rain, soil, latestRain, latestSoil } = recentConditions(rows, dataAsOf, RECENT_MONTHS);
 
   return (
     <Card id="conditions-heading" heading={c.heading}>

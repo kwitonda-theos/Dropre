@@ -10,29 +10,19 @@ import { VulnerabilityCard } from "@/components/district/VulnerabilityCard";
 import { Footer } from "@/components/layout/Footer";
 import { Notice } from "@/components/layout/Notice";
 import { Shell } from "@/components/layout/Shell";
-import { ApiError, getClimate, getForecast, getVulnerability, listDistricts, listForecasts } from "@/lib/api";
-import { districtForecast, districtHref, resolveSelection, seasonKey, selectionQuery, single } from "@/lib/forecast";
+import { ApiError } from "@/lib/api";
+import { findDistrict, loadDistrictPage } from "@/lib/districtPage";
+import { briefHref, districtForecast, districtHref, seasonKey, selectionQuery } from "@/lib/forecast";
 import { format, formatDate, getMessages } from "@/lib/i18n";
 import type { District } from "@/types/district";
-import type { Forecast } from "@/types/forecast";
 
 const t = getMessages();
 
-// Enough monthly rows (50 years) to give every month a stable "usual" value.
-const CLIMATE_MONTHS = 600;
-
 type Props = PageProps<"/districts/[district]">;
-
-/** The district named in the URL, or undefined when no district has that name. */
-async function findDistrict(params: Props["params"]): Promise<District | undefined> {
-  const { district } = await params;
-  const districts = await listDistricts();
-  return districts.find((d) => d.name === district);
-}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   try {
-    const district = await findDistrict(params);
+    const district = await findDistrict((await params).district);
     return district ? { title: format(t.district.title, { name: district.name }) } : {};
   } catch (error) {
     if (error instanceof ApiError) return {};
@@ -49,28 +39,20 @@ export default function DistrictPage({ params, searchParams }: Props) {
 }
 
 async function DistrictView({ params, searchParams }: Props) {
-  let district: District | undefined;
-  let summaries;
-  try {
-    [district, summaries] = await Promise.all([findDistrict(params), listForecasts()]);
-  } catch (error) {
-    if (error instanceof ApiError) {
-      return <Shell heading={t.district.loadingHeading}>{t.district.serviceError}</Shell>;
-    }
-    throw error;
+  const data = await loadDistrictPage((await params).district, await searchParams);
+  if (data.kind === "unknownDistrict") notFound();
+  if (data.kind === "serviceError") {
+    return <Shell heading={data.district?.name ?? t.district.loadingHeading}>{t.district.serviceError}</Shell>;
   }
-  if (!district) notFound();
-
-  const query = await searchParams;
-  const selection = resolveSelection(summaries, single(query.season), single(query.issued));
-  if (selection.kind === "empty") {
+  const { district } = data;
+  if (data.kind === "empty") {
     return (
       <Shell heading={district.name} above={<Breadcrumb district={district} />}>
         {t.district.noForecast}
       </Shell>
     );
   }
-  if (selection.kind === "notFound") {
+  if (data.kind === "notFound") {
     return (
       <Shell heading={district.name} above={<Breadcrumb district={district} />}>
         {t.district.notFound}{" "}
@@ -81,21 +63,7 @@ async function DistrictView({ params, searchParams }: Props) {
     );
   }
 
-  let forecast: Forecast;
-  try {
-    forecast = await getForecast(selection.summary);
-  } catch (error) {
-    if (error instanceof ApiError) {
-      return <Shell heading={district.name}>{t.district.serviceError}</Shell>;
-    }
-    throw error;
-  }
-  // A failed section shows its own message; the forecast still renders.
-  const [climate, vulnerability] = await Promise.all([
-    sectionData(getClimate(district.name, CLIMATE_MONTHS)),
-    sectionData(getVulnerability(district.name)),
-  ]);
-
+  const { forecast, selection, climate, vulnerability } = data;
   const selected = { season: seasonKey(forecast), issued: forecast.issue_date };
   const seasonName = format(t.seasons[forecast.season], { year: forecast.year });
   const { kind } = districtForecast(district.name, forecast.rows).moderate;
@@ -125,6 +93,12 @@ async function DistrictView({ params, searchParams }: Props) {
           >
             {t.district.backToMap}
           </Link>
+          <Link
+            href={briefHref(district.name, selected)}
+            className="rounded border border-accent bg-surface px-4 py-2 text-sm text-accent no-underline print:hidden"
+          >
+            {t.district.briefLink}
+          </Link>
         </div>
         <Notice />
         <div className="grid items-start gap-4 lg:grid-cols-[1.1fr_1fr]">
@@ -139,16 +113,6 @@ async function DistrictView({ params, searchParams }: Props) {
       <Footer forecast={forecast} />
     </>
   );
-}
-
-/** A section's data, or undefined when the backend failed to give it. */
-async function sectionData<T>(request: Promise<T>): Promise<T | undefined> {
-  try {
-    return await request;
-  } catch (error) {
-    if (error instanceof ApiError) return undefined;
-    throw error;
-  }
 }
 
 function Breadcrumb({ district, query = "" }: { district: District; query?: string }) {

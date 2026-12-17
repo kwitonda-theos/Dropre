@@ -15,7 +15,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang={LOCALE} className="h-full antialiased">
       <body className="flex min-h-full flex-col">
-        <header className="border-b border-border bg-surface">
+        <header className="border-b border-border bg-surface print:hidden">
           <div className="mx-auto flex max-w-content items-center gap-6 px-6 py-3">
             <Link href="/" className="text-xl font-bold text-text no-underline">
               {t.nav.brand}

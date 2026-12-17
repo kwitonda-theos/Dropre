@@ -1,6 +1,9 @@
 // Pure rules for a district page's recent-conditions charts.
 import type { ClimateMonth } from "@/types/district";
 
+/** Months of recent conditions shown on the district page and summed up in the brief. */
+export const RECENT_MONTHS = 6;
+
 export type ClimateField = "rain_mm" | "soil_m3_l1";
 
 export interface WindowMonth {
@@ -57,4 +60,25 @@ export function chartPoints(window: WindowMonth[], field: ClimateField, usual: M
 /** The newest point with a value, if any. */
 export function latestPoint(points: ChartPoint[]): ChartPoint | undefined {
   return points.findLast((point) => point.value !== null);
+}
+
+export interface RecentConditions {
+  rain: ChartPoint[]; // mm per month beside the usual amount
+  soil: ChartPoint[]; // top-layer soil moisture as a share of the usual (1 = usual)
+  latestRain: ChartPoint | undefined;
+  latestSoil: ChartPoint | undefined;
+}
+
+/** The `count` months of rainfall and soil moisture ending at `dataAsOf`, and their newest values. */
+export function recentConditions(rows: ClimateMonth[], dataAsOf: string, count: number): RecentConditions {
+  const window = recentWindow(rows, dataAsOf, count);
+  const rain = chartPoints(window, "rain_mm", monthlyUsual(rows, "rain_mm"));
+  const soil = chartPoints(window, "soil_m3_l1", monthlyUsual(rows, "soil_m3_l1")).map(
+    (point): ChartPoint => ({
+      ...point,
+      value: point.value !== null && point.usual ? point.value / point.usual : null,
+      usual: 1,
+    }),
+  );
+  return { rain, soil, latestRain: latestPoint(rain), latestSoil: latestPoint(soil) };
 }

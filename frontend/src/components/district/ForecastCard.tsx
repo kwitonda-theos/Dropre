@@ -82,8 +82,13 @@ export function ForecastCard({ district, forecast }: { district: string; forecas
 }
 
 function SevereLine({ severe }: { severe: TargetForecast }) {
-  const { kind, row } = severe;
-  if (!row) return null;
+  const line = severeLine(severe);
+  return line ? <p className="mt-4 border-t border-border pt-3 text-sm">{line}</p> : null;
+}
+
+/** "Severe drought (SPI ≤ -1.5): ...", or undefined when there is no severe row. */
+export function severeLine({ kind, row }: TargetForecast): string | undefined {
+  if (!row) return undefined;
   const value =
     kind === "noSkill"
       ? format(c.severeNoSkill, { percent: formatPercent(row.historical_rate) })
@@ -92,5 +97,5 @@ function SevereLine({ severe }: { severe: TargetForecast }) {
           low: formatPercent(row.prob_low),
           high: formatPercent(row.prob_high),
         });
-  return <p className="mt-4 border-t border-border pt-3 text-sm">{format(c.severe, { value })}</p>;
+  return format(c.severe, { value });
 }

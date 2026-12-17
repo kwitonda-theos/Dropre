@@ -143,3 +143,8 @@ export function selectionQuery(selection?: { season: string; issued: string }): 
 export function districtHref(name: string, selection?: { season: string; issued: string }): string {
   return `/districts/${encodeURIComponent(name)}${selectionQuery(selection)}`;
 }
+
+/** Link to a district's printable brief, keeping the selected forecast. */
+export function briefHref(name: string, selection?: { season: string; issued: string }): string {
+  return `/districts/${encodeURIComponent(name)}/brief${selectionQuery(selection)}`;
+}
