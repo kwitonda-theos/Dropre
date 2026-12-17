@@ -26,6 +26,22 @@ export function formatDate(isoDate: string): string {
   }).format(new Date(`${isoDate}T00:00:00Z`));
 }
 
-export function formatPercent(value: number): string {
-  return `${Math.round(value * 100)}%`;
+/** "44%", or "13.6%" with one digit. */
+export function formatPercent(value: number, digits = 0): string {
+  const factor = 10 ** digits;
+  return `${(Math.round(value * 100 * factor) / factor).toFixed(digits)}%`;
+}
+
+/** A plain number with at most `digits` decimals, in the page language. */
+export function formatNumber(value: number, digits = 1): string {
+  return new Intl.NumberFormat(LOCALE, { maximumFractionDigits: digits }).format(value);
+}
+
+/** "Jan" or, with the year, "Jan 2027", for a calendar month (1-12). */
+export function formatMonth(year: number, month: number, withYear = false): string {
+  return new Intl.DateTimeFormat(LOCALE === "en" ? "en-GB" : LOCALE, {
+    month: "short",
+    ...(withYear ? { year: "numeric" } : {}),
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year, month - 1, 1)));
 }

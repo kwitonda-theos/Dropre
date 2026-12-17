@@ -7,6 +7,7 @@ interface ForecastSelectorProps {
   season: string;
   issued: string;
   t: Messages;
+  action?: string; // the page the form submits to
 }
 
 const LABEL = "grid gap-1 text-xs uppercase tracking-wide text-muted";
@@ -14,9 +15,9 @@ const SELECT =
   "min-w-[170px] rounded border border-border bg-surface px-3 py-2 text-sm normal-case tracking-normal text-text focus:outline-2 focus:outline-offset-1 focus:outline-accent";
 
 // A plain GET form: works without JavaScript and keeps the selection in the URL.
-export function ForecastSelector({ seasons, issueDates, season, issued, t }: ForecastSelectorProps) {
+export function ForecastSelector({ seasons, issueDates, season, issued, t, action = "/" }: ForecastSelectorProps) {
   return (
-    <form action="/" method="get" className="flex flex-wrap items-end gap-3 print:hidden">
+    <form action={action} method="get" className="flex flex-wrap items-end gap-3 print:hidden">
       <label className={LABEL}>
         {t.selector.season}
         <select name="season" defaultValue={season} className={SELECT}>

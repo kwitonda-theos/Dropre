@@ -66,5 +66,166 @@
     "dataTo": "Data to {date}",
     "model": "Model {version}",
     "disclaimer": "Decision support, not an official warning."
+  },
+  "notFound": {
+    "heading": "Page not found",
+    "text": "There is no page at this address.",
+    "link": "Go to the risk map"
+  },
+  "district": {
+    "title": "{name} - Dropre",
+    "loadingHeading": "District drought risk",
+    "loading": "Loading district...",
+    "breadcrumb": "Breadcrumb",
+    "backToMap": "Back to map",
+    "subtitle": "{season} · issued {date}",
+    "noForecast": "No forecast has been issued yet.",
+    "notFound": "That forecast was not found.",
+    "notFoundLink": "Show the latest forecast for this district",
+    "serviceError": "The forecast service is not responding. It may be starting up: try again in a minute."
+  },
+  "forecastCard": {
+    "heading": "Drought chance this season",
+    "definition": "Chance of a rainfall drought (SPI ≤ -1) over {months} {year}.",
+    "range": "Likely range {low}-{high} · usual rate {usual}",
+    "ratio": "{ratio}× the usual chance",
+    "scaleStart": "0%",
+    "scaleUsual": "usual {percent}",
+    "scaleEnd": "100%",
+    "noSkillRate": "Usual rate: a drought in about {percent} of past seasons.",
+    "noSkillText": "The model has not beaten the historical rate for this district and season in testing, so no forecast is shown. Use the historical rate for planning.",
+    "noData": "There is no forecast for this district in this issue.",
+    "severe": "Severe drought (SPI ≤ -1.5): {value}",
+    "severeRange": "{percent} (likely {low}-{high})",
+    "severeNoSkill": "usual rate {percent}, the model has no skill here"
+  },
+  "action": {
+    "heading": "Suggested action",
+    "draft": "Draft guidance for this tier and season, not yet reviewed by an agronomist. Not an official warning.",
+    "noData": "There is no suggested action without a forecast."
+  },
+  "actions": {
+    "A": {
+      "Normal": {
+        "headline": "Plan for a typical Season A.",
+        "items": [
+          "Follow normal seasonal planting and input guidance.",
+          "Keep watching updated forecasts and local rainfall during the season."
+        ]
+      },
+      "Watch": {
+        "headline": "Watch for a drier than usual Season A.",
+        "items": [
+          "Check that drought-tolerant seed is available for distribution.",
+          "Encourage planting with the first reliable rains.",
+          "Follow updated forecasts and local rainfall closely."
+        ]
+      },
+      "Alert": {
+        "headline": "Prepare for a drier than usual Season A.",
+        "items": [
+          "Prioritise drought-tolerant seed in input distribution.",
+          "Advise planting with the first reliable rains.",
+          "Check that small-scale irrigation and water-harvesting sites are ready.",
+          "Share the outlook with district disaster-management focal points."
+        ]
+      },
+      "Warning": {
+        "headline": "Prepare for a likely drought in Season A.",
+        "items": [
+          "Plan drought-tolerant and short-cycle crop options with farmers.",
+          "Check irrigation and water-harvesting sites and their water sources.",
+          "Ask disaster-management focal points to plan relief stocks.",
+          "Follow updated forecasts and local rainfall closely."
+        ]
+      },
+      "noSkill": {
+        "headline": "Plan for a typical Season A.",
+        "items": [
+          "The forecast adds no skill here: plan with the usual drought rate.",
+          "Follow normal seasonal guidance and watch updated forecasts."
+        ]
+      }
+    },
+    "B": {
+      "Normal": {
+        "headline": "Plan for a typical Season B.",
+        "items": [
+          "Follow normal seasonal planting and input guidance.",
+          "Keep watching updated forecasts and local rainfall during the season."
+        ]
+      },
+      "Watch": {
+        "headline": "Watch for a drier than usual Season B.",
+        "items": [
+          "Check that drought-tolerant seed is available for distribution.",
+          "Encourage planting with the first reliable rains.",
+          "Follow updated forecasts and local rainfall closely."
+        ]
+      },
+      "Alert": {
+        "headline": "Prepare for a drier than usual Season B.",
+        "items": [
+          "Prioritise drought-tolerant seed in input distribution.",
+          "Advise planting with the first reliable rains.",
+          "Check that small-scale irrigation and water-harvesting sites are ready.",
+          "Share the outlook with district disaster-management focal points."
+        ]
+      },
+      "Warning": {
+        "headline": "Prepare for a likely drought in Season B.",
+        "items": [
+          "Plan drought-tolerant and short-cycle crop options with farmers.",
+          "Check irrigation and water-harvesting sites and their water sources.",
+          "Ask disaster-management focal points to plan relief stocks.",
+          "Follow updated forecasts and local rainfall closely."
+        ]
+      },
+      "noSkill": {
+        "headline": "Plan for a typical Season B.",
+        "items": [
+          "The forecast adds no skill here: plan with the usual drought rate.",
+          "Follow normal seasonal guidance and watch updated forecasts."
+        ]
+      }
+    }
+  },
+  "conditions": {
+    "heading": "Recent conditions",
+    "rainTitle": "Rainfall",
+    "rainUnit": "mm per month",
+    "soilTitle": "Soil moisture",
+    "soilUnit": "top layer, % of usual",
+    "observed": "Observed",
+    "usual": "Usual",
+    "rainSummary": "{month}: {value} mm, usual {usual} mm.",
+    "rainSummaryNoUsual": "{month}: {value} mm.",
+    "soilSummary": "{month}: {percent} of usual.",
+    "noData": "No recent data for this district.",
+    "error": "Recent conditions could not be loaded. Try again in a minute."
+  },
+  "vulnerability": {
+    "heading": "Structural vulnerability",
+    "susceptibility": "Drought susceptibility",
+    "susceptibilityValue": "{percent} of the district rated high or very high (risk atlas {year})",
+    "notPublished": "Not published in the risk atlas",
+    "irrigation": "Farmers irrigating",
+    "irrigationValue": "{percent} of farmers (agricultural survey {year})",
+    "crops": "Main Season {season} crops",
+    "note": "Shown separately from the forecast: it describes how hard a drought would hit, not how likely it is.",
+    "noData": "No vulnerability data for this district and season.",
+    "error": "Vulnerability data could not be loaded. Try again in a minute."
+  },
+  "crops": {
+    "banana": "Banana",
+    "beans": "Beans",
+    "cassava": "Cassava",
+    "irish_potato": "Irish potato",
+    "maize": "Maize",
+    "paddy_rice": "Rice",
+    "sorghum": "Sorghum",
+    "soybeans": "Soybeans",
+    "sweet_potato": "Sweet potato",
+    "vegetables": "Vegetables"
   }
 }

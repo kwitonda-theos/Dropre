@@ -1,6 +1,7 @@
 // Client for the Dropre backend. Server code only: it reads the API_URL setting,
 // which in Docker points at the backend container (http://backend:8000).
 import { projectBoundaries, type DistrictMapData } from "@/lib/map";
+import type { ClimateMonth, District, Vulnerability } from "@/types/district";
 import type { Boundaries, Forecast, ForecastSummary } from "@/types/forecast";
 
 const API_URL = process.env.API_URL ?? "http://localhost:8000";
@@ -40,6 +41,18 @@ export function listForecasts(): Promise<ForecastSummary[]> {
 
 export function getForecast(summary: ForecastSummary): Promise<Forecast> {
   return getJson(`/forecasts/${summary.year}/${summary.season}/${summary.issue_date}`);
+}
+
+export function listDistricts(): Promise<District[]> {
+  return getJson("/districts");
+}
+
+export function getVulnerability(district: string): Promise<Vulnerability[]> {
+  return getJson(`/districts/${encodeURIComponent(district)}/vulnerability`);
+}
+
+export function getClimate(district: string, months: number): Promise<ClimateMonth[]> {
+  return getJson(`/districts/${encodeURIComponent(district)}/climate?months=${months}`);
 }
 
 export function getBoundaries(): Promise<Boundaries> {

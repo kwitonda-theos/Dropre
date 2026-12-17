@@ -1,5 +1,5 @@
 // Pure rules for choosing a forecast from the URL and showing each district.
-import type { ForecastRow, ForecastSummary, Season, Tier } from "@/types/forecast";
+import type { ForecastRow, ForecastSummary, Season, Target, Tier } from "@/types/forecast";
 
 export interface SeasonOption {
   key: string; // "2027B", the value of the `season` URL parameter
@@ -84,6 +84,12 @@ export interface DistrictDisplay {
   value: number | null; // probability, or the historical rate when kind is noSkill
 }
 
+/** A row's tier, "noSkill" where the model has no skill, or "noData" without a row. */
+export function displayKind(row: ForecastRow | undefined): DisplayKind {
+  if (!row) return "noData";
+  return row.has_skill ? row.tier : "noSkill";
+}
+
 const KIND_ORDER: DisplayKind[] = ["Warning", "Alert", "Watch", "Normal", "noSkill", "noData"];
 
 /**
@@ -99,9 +105,8 @@ export function districtDisplays(names: string[], rows: ForecastRow[]): District
 
   const displays = [...allNames].map((name): DistrictDisplay => {
     const row = moderate.get(name);
-    if (!row) return { name, kind: "noData", value: null };
-    if (!row.has_skill) return { name, kind: "noSkill", value: row.historical_rate };
-    return { name, kind: row.tier, value: row.probability };
+    const kind = displayKind(row);
+    return { name, kind, value: !row ? null : kind === "noSkill" ? row.historical_rate : row.probability };
   });
 
   return displays.sort(
@@ -110,4 +115,31 @@ export function districtDisplays(names: string[], rows: ForecastRow[]): District
       (b.value ?? 0) - (a.value ?? 0) ||
       a.name.localeCompare(b.name),
   );
+}
+
+export interface TargetForecast {
+  kind: DisplayKind;
+  row: ForecastRow | undefined;
+}
+
+/** One district's moderate (headline) and severe forecasts. */
+export function districtForecast(
+  district: string,
+  rows: ForecastRow[],
+): { moderate: TargetForecast; severe: TargetForecast } {
+  const find = (target: Target): TargetForecast => {
+    const row = rows.find((r) => r.district === district && r.target === target);
+    return { kind: displayKind(row), row };
+  };
+  return { moderate: find("moderate"), severe: find("severe") };
+}
+
+/** A query string that keeps the selected forecast, "" when none is given. */
+export function selectionQuery(selection?: { season: string; issued: string }): string {
+  return selection ? `?${new URLSearchParams(selection)}` : "";
+}
+
+/** Link to a district page, keeping the selected forecast. */
+export function districtHref(name: string, selection?: { season: string; issued: string }): string {
+  return `/districts/${encodeURIComponent(name)}${selectionQuery(selection)}`;
 }

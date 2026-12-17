@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { NavLink } from "@/components/layout/NavLink";
 import { getMessages, LOCALE } from "@/lib/i18n";
 import "./globals.css";
 
@@ -20,13 +21,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               {t.nav.brand}
             </Link>
             <nav aria-label={t.nav.label} className="flex gap-4 text-sm">
-              <Link
-                href="/"
-                aria-current="page"
-                className="border-b-2 border-accent py-1 text-text no-underline"
-              >
-                {t.nav.riskMap}
-              </Link>
+              <NavLink href="/">{t.nav.riskMap}</NavLink>
             </nav>
           </div>
         </header>
